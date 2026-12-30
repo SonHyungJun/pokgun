@@ -11,6 +11,10 @@ const toast = t => { $('toast').textContent = t; if (t) $('toast').scrollIntoVie
 const tr = (cells, cls) => { const r = document.createElement('tr'); if (cls) r.className = cls; for (const c of cells) r.insertCell().textContent = c; return r; };
 const empty = (cols, text) => { const r = tr([text]); r.cells[0].colSpan = cols; return r; };
 
+// 로그인한 사람에게는 휴대폰에서 포스터를 작게 보여 기록이 바로 보이게 한다 (다시 열 때 화면이 덜컥거리지 않도록 기억)
+const layout = on => { document.body.classList.toggle('in', on); try { localStorage.setItem('pokgun-in', on ? '1' : ''); } catch { /* 저장이 막힌 브라우저 */ } };
+try { document.body.classList.toggle('in', !!localStorage.getItem('pokgun-in')); } catch { /* 저장이 막힌 브라우저 */ }
+
 let api, me = null, records = [], image = null, job = 0, capturedWeek = '';
 
 $('music').onclick = () => { const on = toggle(); $('music').textContent = on ? '음악 끄기' : '음악 켜기'; $('music').setAttribute('aria-pressed', on); };
@@ -64,6 +68,7 @@ const drawAdmin = async () => {
 
 const refresh = async () => {
   me = await api.me();
+  layout(!!me);
   $('auth').hidden = !!me; $('user').hidden = !me; $('board').hidden = !me;
   if (!me) { $('confirm').hidden = true; return; }
   $('hello').textContent = `${me.nickname} 님`;
