@@ -84,6 +84,13 @@ end $$;
 revoke execute on function public.ranking(date, date), public.admin_reset_password(text, text) from public, anon;
 grant execute on function public.ranking(date, date), public.admin_reset_password(text, text) to authenticated;
 
+-- 앱(Data API)이 접근할 수 있는 권한. 새 Supabase 프로젝트는 직접 적어야 합니다. 행 단위 제한은 위의 RLS가 담당.
+grant usage on schema public to anon, authenticated, service_role;
+grant select on public.profiles to authenticated, service_role;
+grant select, insert, update, delete on public.records to authenticated;
+grant select, update on public.records to service_role;  -- 오래된 캡처 삭제 작업
+grant execute on function public.current_week(), public.is_admin() to authenticated, service_role;
+
 -- 캡처 이미지 저장소 (비공개)
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 values ('captures', 'captures', false, 524288, array['image/jpeg']);
