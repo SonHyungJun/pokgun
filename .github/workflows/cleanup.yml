@@ -1,0 +1,20 @@
+name: 오래된 캡처 삭제
+on:
+  schedule:
+    - cron: '17 18 * * *'   # 매일 새벽 3시 17분(한국 시간)
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-save @supabase/supabase-js@2
+      - run: node scripts/cleanup.mjs
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}

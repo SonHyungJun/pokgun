@@ -1,0 +1,26 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { weekStart, range, score, rank, parseCapture, thursday } from '../core.js';
+
+test('한국 시간 월요일 0시에 주가 바뀜', () => {
+  assert.equal(weekStart(new Date('2027-01-03T14:59:59Z')), '2026-12-28'); // 일 23:59
+  assert.equal(weekStart(new Date('2027-01-03T15:00:00Z')), '2027-01-04'); // 월 00:00
+});
+test('걸친 주는 목요일 기준', () => {
+  assert.equal(thursday('2026-12-28'), '2026-12-31');
+  assert.deepEqual(range('month', '2026-12'), ['2026-12-01', '2027-01-01']);
+  assert.deepEqual(range('year', '2026'), ['2026-01-01', '2027-01-01']);
+});
+test('점수와 공동 순위', () => {
+  assert.equal(score(1, 100, 1000), 250);
+  assert.equal(score(1, 0, 0), 100);
+  const r = rank([{ nickname: 'b', count: 1, km: 0, m: 0 }, { nickname: 'a', count: 1, km: 0, m: 0 }, { nickname: 'c', count: 2, km: 0, m: 0 }, { nickname: 'd', count: 0, km: 1, m: 0 }]);
+  assert.deepEqual(r.map(x => [x.nickname, x.place]), [['c', 1], ['a', 2], ['b', 2], ['d', 4]]);
+});
+test('캡처 글자 해석', () => {
+  assert.deepEqual(parseCapture('이번 주\n거리 123.4 km\n시간 5시간 30분\n획득 고도 1,234 m', '2026-12-28'), { km: 123.4, m: 1234, period: 'current' });
+  assert.equal(parseCapture('지난 주 거리 10 km', '2026-12-28').period, 'other');
+  assert.equal(parseCapture('12월 28일 - 1월 3일', '2026-12-28').period, 'current');
+  assert.equal(parseCapture('12월 21일 - 12월 27일', '2026-12-28').period, 'other');
+  assert.deepEqual(parseCapture('평속 25 km/h', '2026-12-28'), { km: null, m: null, period: 'unknown' });
+});

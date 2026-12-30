@@ -1,0 +1,92 @@
+import { SUPABASE_URL, SUPABASE_KEY, EMAIL_DOMAIN } from './config.js';
+import { weekStart, range, thursday, emailFor } from './core.js';
+
+export const demo = !SUPABASE_URL || !SUPABASE_KEY;
+
+// ── 체험 모드: 이 기기의 localStorage에만 저장. 초대코드는 아무 값이나 가능 ──
+function demoBackend() {
+  const load = () => JSON.parse(localStorage.getItem('pokgun-demo') || '{"users":[],"records":[],"me":null}');
+  const save = d => localStorage.setItem('pokgun-demo', JSON.stringify(d));
+  const find = (d, n) => d.users.find(u => u.nickname.toLowerCase() === n.toLowerCase());
+  return {
+    async me() { const d = load(); const u = d.users.find(u => u.id === d.me); return u ? { id: u.id, nickname: u.nickname, isAdmin: u.isAdmin } : null; },
+    async signUp(nickname, password) {
+      const d = load();
+      if (find(d, nickname)) throw new Error('이미 있는 아이디입니다.');
+      const u = { id: crypto.randomUUID(), nickname, password, isAdmin: !d.users.length };
+      d.users.push(u); d.me = u.id; save(d);
+    },
+    async signIn(nickname, password) {
+      const d = load(), u = find(d, nickname);
+      if (!u || u.password !== password) throw new Error('아이디 또는 비밀번호가 다릅니다.');
+      d.me = u.id; save(d);
+    },
+    async signOut() { const d = load(); d.me = null; save(d); },
+    async myRecords() { const d = load(); return d.records.filter(r => r.userId === d.me).sort((a, b) => b.week.localeCompare(a.week)); },
+    async saveRecord({ km, m }) {
+      const d = load(), week = weekStart();
+      d.records = d.records.filter(r => !(r.userId === d.me && r.week === week));
+      d.records.push({ userId: d.me, week, km, m, uploadedAt: new Date().toISOString() });
+      save(d);
+    },
+    async ranking(kind, key) {
+      const d = load(), [from, to] = range(kind, key), out = new Map();
+      for (const r of d.records) {
+        const t = thursday(r.week);
+        if (t < from || t >= to) continue;
+        const o = out.get(r.userId) || { nickname: d.users.find(u => u.id === r.userId).nickname, count: 0, km: 0, m: 0 };
+        o.count++; o.km += r.km; o.m += r.m; out.set(r.userId, o);
+      }
+      return [...out.values()];
+    },
+    async adminRecords(week) { const d = load(); return d.records.filter(r => r.week === week).map(r => ({ ...r, nickname: d.users.find(u => u.id === r.userId).nickname })); },
+    async adminDelete(userId, week) { const d = load(); d.records = d.records.filter(r => !(r.userId === userId && r.week === week)); save(d); },
+    async adminReset(nickname, password) { const d = load(), u = find(d, nickname); if (!u) throw new Error('없는 아이디입니다.'); u.password = password; save(d); },
+    async captureUrl() { return null; },
+  };
+}
+
+// ── 실제 모드: Supabase ──
+async function supabaseBackend() {
+  const { createClient } = await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm');
+  const db = createClient(SUPABASE_URL, SUPABASE_KEY);
+  const ok = ({ data, error }) => { if (error) throw new Error(error.message); return data; };
+  const uid = async () => (await db.auth.getSession()).data.session?.user.id;
+  const row = r => ({ userId: r.user_id, week: r.week_start, km: Number(r.distance_km), m: r.elevation_m, uploadedAt: r.uploaded_at, image: r.image_path, nickname: r.profiles?.nickname });
+  return {
+    async me() {
+      const id = await uid(); if (!id) return null;
+      const p = ok(await db.from('profiles').select('id,nickname,is_admin').eq('id', id).single());
+      return { id, nickname: p.nickname, isAdmin: p.is_admin };
+    },
+    async signUp(nickname, password, invite) {
+      const { data, error } = await db.auth.signUp({ email: emailFor(nickname, EMAIL_DOMAIN), password, options: { data: { nickname, invite } } });
+      if (error) throw new Error('가입하지 못했습니다. 초대코드와 아이디 중복을 확인하세요. (' + error.message + ')');
+      if (!data.session) throw new Error("설정 오류: Supabase의 'Confirm email'을 꺼 주세요.");
+    },
+    async signIn(nickname, password) {
+      const { error } = await db.auth.signInWithPassword({ email: emailFor(nickname, EMAIL_DOMAIN), password });
+      if (error) throw new Error('아이디 또는 비밀번호가 다릅니다.');
+    },
+    async signOut() { await db.auth.signOut(); },
+    async myRecords() { return ok(await db.from('records').select('*').eq('user_id', await uid()).order('week_start', { ascending: false })).map(row); },
+    async saveRecord({ km, m, image }) {
+      const id = await uid(), week = weekStart(), path = `${id}/${week}.jpg`;
+      if (image) ok(await db.storage.from('captures').upload(path, image, { upsert: true, contentType: 'image/jpeg' }));
+      ok(await db.from('records').upsert({ user_id: id, week_start: week, distance_km: km, elevation_m: m, image_path: image ? path : null }, { onConflict: 'user_id,week_start' }));
+    },
+    async ranking(kind, key) {
+      const [from, to] = range(kind, key);
+      return ok(await db.rpc('ranking', { p_from: from, p_to: to })).map(r => ({ nickname: r.nickname, count: Number(r.uploads), km: Number(r.km), m: Number(r.elevation) }));
+    },
+    async adminRecords(week) { return ok(await db.from('records').select('*,profiles(nickname)').eq('week_start', week)).map(row); },
+    async adminDelete(userId, week) {
+      await db.storage.from('captures').remove([`${userId}/${week}.jpg`]);
+      ok(await db.from('records').delete().eq('user_id', userId).eq('week_start', week));
+    },
+    async adminReset(nickname, password) { ok(await db.rpc('admin_reset_password', { p_nickname: nickname, p_password: password })); },
+    async captureUrl(path) { return ok(await db.storage.from('captures').createSignedUrl(path, 60)).signedUrl; },
+  };
+}
+
+export const connect = async () => demo ? demoBackend() : supabaseBackend();

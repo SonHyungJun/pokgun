@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>폭군 - 안장 위의 주간 랭킹</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Gowun+Dodum&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<main>
+  <header>
+    <h1>폭군</h1>
+    <p class="sub">그대가 안장 위의 폭군인가?</p>
+    <svg id="scene" viewBox="0 62 400 158" role="img" aria-label="왕관을 쓰고 달리는 폭군 라이더와 헉헉대며 쫓아오는 라이더">
+  <circle cx="335" cy="92" r="24" fill="#ffd23f"/>
+  <path d="M0 165 Q70 80 150 150 T300 120 T400 140 V220 H0Z" fill="#4c8c5a"/>
+  <path d="M0 190 Q100 140 200 178 T400 165 V220 H0Z" fill="#2f6b45"/>
+  <path d="M0 205 H400 V220 H0Z" fill="#33333d"/>
+  <path d="M0 213 H400" stroke="#fff" stroke-width="2" stroke-dasharray="14 12"/>
+  <!-- 왕관 쓴 폭군 라이더 -->
+  <g id="tyrant" transform="translate(245 128)" fill="none" stroke="#1d1620" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="14" cy="58" r="20"/><circle cx="86" cy="58" r="20"/>
+    <path d="M14 58 L38 28 H72 L86 58 M38 28 L50 58 L72 28 L68 16 H78 M50 58 H14 M33 26 H45"/>
+    <path d="M41 24 L56 2 L72 16 M41 24 L60 36 L50 58" stroke="#c9252d" stroke-width="7"/>
+    <circle cx="62" cy="-8" r="9" fill="#ffd9b0"/>
+    <path d="M52 -16 L51 -30 L58 -23 L63 -33 L68 -23 L75 -29 L72 -15Z" fill="#ffd23f" stroke-width="2"/>
+    <path d="M42 24 Q20 6 -6 16 Q14 22 22 36 Q30 26 42 24Z" fill="#c9252d" stroke-width="2"/>
+  </g>
+  <!-- 헉헉대며 쫓아오는 라이더 -->
+  <g transform="translate(70 140) scale(.82)" fill="none" stroke="#1d1620" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="14" cy="58" r="20"/><circle cx="86" cy="58" r="20"/>
+    <path d="M14 58 L38 28 H72 L86 58 M38 28 L50 58 L72 28 L68 16 H78 M50 58 H14"/>
+    <path d="M41 24 L66 14 L74 17 M41 24 L60 40 L50 58" stroke="#1c6fd1" stroke-width="7"/>
+    <circle cx="74" cy="4" r="9" fill="#ff9d8a"/>
+    <path d="M90 -8 q6 8 0 11 q-6 -3 0 -11 M100 4 q5 7 0 9 q-5 -2 0 -9" fill="#8fd3ff" stroke="none"/>
+  </g>
+  <text x="70" y="118" font-size="13" fill="#1d1620">헉… 같이 가…</text>
+</svg>
+    <button id="music" type="button" aria-pressed="false">음악 켜기</button>
+  </header>
+  <p id="demo" class="note" hidden>체험 모드입니다. 기록은 이 기기에만 저장되고, 첫 가입자가 관리자가 됩니다.</p>
+  <p id="toast" role="status"></p>
+
+  <section id="home" class="card">
+    <form id="auth">
+      <label>아이디 <input name="nickname" required minlength="2" maxlength="10" autocomplete="username" placeholder="한글·영문·숫자 2~10자"></label>
+      <label>비밀번호 <input name="password" type="password" required minlength="6" autocomplete="current-password" placeholder="6자리 이상"></label>
+      <label>초대코드 <input name="invite" autocomplete="off" placeholder="처음 가입할 때만"></label>
+      <div class="row"><button name="mode" value="in">로그인</button><button name="mode" value="up" class="ghost">가입하기</button></div>
+    </form>
+    <div id="user" class="row" hidden><b id="hello"></b><button id="logout" type="button" class="ghost">로그아웃</button></div>
+    <label class="upload" id="upload">스트라바 주간 마일리지 캡처 업로드<input id="file" type="file" accept="image/*"></label>
+    <ol class="rules">
+      <li>1주일 여러 번 업데이트 가능하나, 마지막 날 데이터가 그 주 데이터의 최종 데이터가 됩니다.</li>
+      <li>점수산식 = 인증점수(100점) + 주간 총거리(km) + 주간 총획득고도(m)/20</li>
+      <li>한 주는 월~일요일이며, 일요일 밤 12시가 지나면 지난주는 인증할 수 없습니다.</li>
+    </ol>
+    <form id="confirm" hidden>
+      <h2>인식 결과 확인</h2>
+      <p id="week"></p>
+      <img id="preview" alt="업로드한 캡처 미리보기">
+      <p id="status" role="status"></p>
+      <label>거리 (km) <input name="km" type="number" min="0" max="5000" step="0.01" required></label>
+      <label>획득고도 (m) <input name="m" type="number" min="0" max="100000" step="1" required></label>
+      <label class="check"><input name="sure" type="checkbox" required> 이 캡처는 이번 주 기록이 맞습니다</label>
+      <div class="row"><button id="submit">인증하기</button><button id="cancel" type="button" class="ghost">취소</button></div>
+    </form>
+  </section>
+
+  <div id="board" hidden>
+    <nav class="tabs"><button type="button" data-tab="mine">내 기록</button><button type="button" data-tab="rank">랭킹</button></nav>
+    <div class="cols">
+      <section id="mine" class="card">
+        <h2>내 기록</h2>
+        <div class="totals"><div>총거리<b id="tkm"></b></div><div>총 상승고도<b id="tm"></b></div></div>
+        <div class="scroll"><table><thead><tr><th>인증일</th><th>대상 주간</th><th>거리</th><th>고도</th></tr></thead><tbody id="rows"></tbody></table></div>
+      </section>
+      <section id="rank" class="card">
+        <h2>랭킹</h2>
+        <div class="row"><select id="kind" aria-label="랭킹 종류"><option value="month">월간</option><option value="year">연간</option></select>
+        <select id="key" aria-label="기간"></select></div>
+        <div class="scroll"><table><thead><tr><th>순위</th><th>아이디</th><th>인증</th><th>총거리</th><th>획득고도</th><th>점수</th></tr></thead><tbody id="ranks"></tbody></table></div>
+      </section>
+    </div>
+    <details id="admin" class="card" hidden>
+      <summary>관리자</summary>
+      <label>주간 선택 <select id="aweek"></select></label>
+      <ul id="alist"></ul>
+      <form id="reset"><label>아이디 <input name="nickname" required></label><label>새 비밀번호 <input name="password" type="password" minlength="6" required autocomplete="new-password"></label><button>비밀번호 초기화</button></form>
+    </details>
+  </div>
+</main>
+<script type="module" src="app.js"></script>
+</body>
+</html>
