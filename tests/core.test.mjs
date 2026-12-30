@@ -24,3 +24,9 @@ test('캡처 글자 해석', () => {
   assert.equal(parseCapture('12월 21일 - 12월 27일', '2026-12-28').period, 'other');
   assert.deepEqual(parseCapture('평속 25 km/h', '2026-12-28'), { km: null, m: null, period: 'unknown' });
 });
+test('실제 스트라바 화면(영문)의 인식 글자', () => {
+  const text = 'SKT 1:30\nThis week  & AllRide ~\nDistance           Elev Gain\n51.77km 565m\nTime\n1h 53m\nPast 12 weeks\n400 km\n200 km\n0 km\nNOV DEC JAN';
+  assert.deepEqual(parseCapture(text, '2026-12-28'), { km: 51.77, m: 565, period: 'current' });
+  // 고도를 못 읽었을 때 시간(53m)이나 그래프 눈금으로 채우지 않는다
+  assert.deepEqual(parseCapture(text.replace('51.77km 565m', ''), '2026-12-28'), { km: null, m: null, period: 'current' });
+});

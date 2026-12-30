@@ -24,7 +24,9 @@ export const rank = rows => {
 const num = s => Number(s.replace(/,/g, ''));
 // OCR 결과에서 거리·고도·기간을 추정. 못 찾은 값은 null.
 export const parseCapture = (text, week = weekStart()) => {
-  const t = text.replace(/[|]/g, ' ').replace(/(\d)\s*([.,])\s*(?=\d)/g, '$1$2');
+  const t = text.replace(/[|]/g, ' ').replace(/(\d)\s*([.,])\s*(?=\d)/g, '$1$2')
+    .split(/past\s*\d+\s*weeks|지난\s*\d+\s*주간?/i)[0]               // 아래 12주 그래프의 눈금(400 km 등)은 제외
+    .replace(/\d+\s*(?:h|시간)\s*\d+\s*(?:m(?![a-z])|분)/gi, ' ');     // '1h 53m'의 53분을 고도로 읽지 않게
   const pick = (labels, unit) => {
     const near = t.match(new RegExp(`(?:${labels})[^0-9]{0,20}([0-9][0-9,]*(?:\\.[0-9]+)?)\\s*${unit}`, 'i'));
     const any = t.match(new RegExp(`([0-9][0-9,]*(?:\\.[0-9]+)?)\\s*${unit}`, 'i'));
