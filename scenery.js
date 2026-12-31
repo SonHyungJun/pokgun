@@ -1,16 +1,16 @@
 // 마을의 풍경: 포스터처럼 오른쪽 위에서 햇빛이 오고, 그늘과 그림자는 왼쪽 아래로 진다
-import { W, H, START, SPOTS, STAND, BOARD, EARTH, GAME, river, dist, nearest } from './map.js?v=14';
+import { W, H, START, SPOTS, STAND, BOARD, EARTH, GAME, river, dist, nearest } from './map.js?v=15';
 
 const TAU = Math.PI * 2, SHADE = '#0f3a3f'; // SHADE: 검은색 대신 쓰는 짙은 청록 그림자
 export const rnd = seed => () => (seed = seed * 16807 % 2147483647) / 2147483647;
-const mix = (a, b, t) => { const n = s => [1, 3, 5].map(i => parseInt(s.slice(i, i + 2), 16)), p = n(a), q = n(b); return `#${p.map((v, i) => Math.round(v + (q[i] - v) * t).toString(16).padStart(2, '0')).join('')}`; };
-const poly = (c, fill, pts) => { c.fillStyle = fill; c.beginPath(); for (const [x, y] of pts) c.lineTo(x, y); c.closePath(); c.fill(); };
-const oval = (c, fill, x, y, rx, ry = rx, a = 0) => { c.fillStyle = fill; c.beginPath(); c.ellipse(x, y, rx, ry, a, 0, TAU); c.fill(); };
+export const mix = (a, b, t) => { const n = s => [1, 3, 5].map(i => parseInt(s.slice(i, i + 2), 16)), p = n(a), q = n(b); return `#${p.map((v, i) => Math.round(v + (q[i] - v) * t).toString(16).padStart(2, '0')).join('')}`; };
+export const poly = (c, fill, pts) => { c.fillStyle = fill; c.beginPath(); for (const [x, y] of pts) c.lineTo(x, y); c.closePath(); c.fill(); };
+export const oval = (c, fill, x, y, rx, ry = rx, a = 0) => { c.fillStyle = fill; c.beginPath(); c.ellipse(x, y, rx, ry, a, 0, TAU); c.fill(); };
 const trace = (c, pts, dx = 0, dy = 0) => { c.beginPath(); for (const p of pts) c.lineTo(p.x + dx, p.y + dy); };
 // 붓 한 번: 양 끝이 가늘고 가운데가 도톰한 자국
-const dab = (c, x, y, l, w, a) => { const u = Math.cos(a) * l / 2, v = Math.sin(a) * l / 2, p = -Math.sin(a) * w, q = Math.cos(a) * w; c.moveTo(x - u, y - v); c.quadraticCurveTo(x + p, y + q, x + u, y + v); c.quadraticCurveTo(x - p * .7, y - q * .7, x - u, y - v); };
+export const dab = (c, x, y, l, w, a) => { const u = Math.cos(a) * l / 2, v = Math.sin(a) * l / 2, p = -Math.sin(a) * w, q = Math.cos(a) * w; c.moveTo(x - u, y - v); c.quadraticCurveTo(x + p, y + q, x + u, y + v); c.quadraticCurveTo(x - p * .7, y - q * .7, x - u, y - v); };
 // 넓은 얼룩을 만드는 부드러운 잡음(0~1)
-const noise = seed => {
+export const noise = seed => {
   const r = rnd(seed), N = 32, g = Array.from({ length: N * N }, r), at = (x, y) => g[(y & N - 1) * N + (x & N - 1)], s = t => t * t * (3 - 2 * t);
   return (x, y) => { const i = Math.floor(x), j = Math.floor(y), u = s(x - i), v = s(y - j), a = at(i, j) + (at(i + 1, j) - at(i, j)) * u, b = at(i, j + 1) + (at(i + 1, j + 1) - at(i, j + 1)) * u; return a + (b - a) * v; };
 };
@@ -20,17 +20,17 @@ const rough = (r, pts, amp, depth = 4) => { // 곧은 능선을 바위처럼 거
 };
 
 // ── 하늘과 산 ──
-const cloud = (c, x, y, s, puffs) => {
+export const cloud = (c, x, y, s, puffs) => {
   const shape = () => { c.beginPath(); for (const [a, b, r] of puffs) { c.moveTo(x + (a + r) * s, y + b * s); c.arc(x + a * s, y + b * s, r * s, 0, TAU); } };
   c.save(); c.beginPath(); c.rect(x - 200 * s, y - 200 * s, 400 * s, 206 * s); c.clip(); // 아래는 평평하게
   shape(); c.fillStyle = '#d3bf98'; c.fill(); shape(); c.clip();
   for (const [col, d, k] of [['#e8d6b0', 5, .95], ['#f8e9c8', 11, .82]]) { c.fillStyle = col; c.beginPath(); for (const [a, b, r] of puffs) { const q = r * k * s, X = x + (a + d) * s, Y = y + (b - d) * s; c.moveTo(X + q, Y); c.arc(X, Y, q, 0, TAU); } c.fill(); }
   c.restore();
 };
-const PUFF = [[-96, 2, 20], [-66, -8, 28], [-34, -26, 34], [2, -50, 42], [38, -30, 34], [70, -10, 26], [100, 2, 18]];
-const PUFF2 = [[-80, 4, 16], [-52, -10, 26], [-16, -22, 32], [24, -14, 28], [58, -4, 22], [88, 6, 13]];
+export const PUFF = [[-96, 2, 20], [-66, -8, 28], [-34, -26, 34], [2, -50, 42], [38, -30, 34], [70, -10, 26], [100, 2, 18]];
+export const PUFF2 = [[-80, 4, 16], [-52, -10, 26], [-16, -22, 32], [24, -14, 28], [58, -4, 22], [88, 6, 13]];
 // 한 봉우리. 꼭대기에서 내려오는 등줄기의 왼쪽은 그늘, 오른쪽은 햇빛
-const peak = (c, seed, [x, y], left, right, base, [dark, shade, lit, glow], marks, bend = .1) => {
+export const peak = (c, seed, [x, y], left, right, base, [dark, shade, lit, glow], marks, bend = .1) => {
   const r = rnd(seed), h = base - y, L = rough(r, [[left, base], [x - (x - left) * .45, y + h * .52], [x, y]], h * .1), R = rough(r, [[x, y], [x + (right - x) * .4, y + h * .42], [right, base]], h * .1);
   const spine = rough(r, [[x, y], [x - h * bend * .4, y + h * .35], [x + h * bend * .5, y + h * .65], [x - h * bend, base]], h * .12, 5);
   poly(c, shade, [...L, ...R]); poly(c, lit, [...R, ...[...spine].reverse()]);
@@ -40,7 +40,7 @@ const peak = (c, seed, [x, y], left, right, base, [dark, shade, lit, glow], mark
   side(glow, marks, .03, .85, 1.02, .013); side(shade, marks * .8, .02, .95, 1.0, .012);
   c.restore();
 };
-const mist = (c, y, h, a, col = '190,214,204') => { const g = c.createLinearGradient(0, y - h, 0, y + h * .5); g.addColorStop(0, `rgba(${col},0)`); g.addColorStop(.7, `rgba(${col},${a})`); g.addColorStop(1, `rgba(${col},0)`); c.fillStyle = g; c.fillRect(0, y - h, W, h * 1.5); };
+export const mist = (c, y, h, a, col = '190,214,204', w = W) => { const g = c.createLinearGradient(0, y - h, 0, y + h * .5); g.addColorStop(0, `rgba(${col},0)`); g.addColorStop(.7, `rgba(${col},${a})`); g.addColorStop(1, `rgba(${col},0)`); c.fillStyle = g; c.fillRect(0, y - h, w, h * 1.5); };
 const ridge = (c, seed, pts, amp, [base, light, dark], n, tilt) => { // 붓 자국이 있는 초록 산자락
   const r = rnd(seed), top = rough(r, pts, amp), at = x => { const i = top.findIndex(p => p[0] >= x); return (top[i] || top.at(-1))[1]; };
   c.save(); c.beginPath(); for (const p of top) c.lineTo(...p); c.lineTo(top.at(-1)[0], 560); c.lineTo(top[0][0], 560); c.closePath(); c.fillStyle = base; c.fill(); c.clip();
@@ -84,8 +84,8 @@ const meadow = c => {
   for (const k of keys) { c.fillStyle = k; c.globalAlpha = .5; c.beginPath(); for (const [x, y, s] of tone[k]) dab(c, x, y, (22 + r() * 46) * s, (2.4 + r() * 4.6) * s, -.12 + (n(x / 200, y / 200) - .5) * 1.1); c.fill(); }
   c.globalAlpha = 1; c.restore();
 };
-const tuft = (c, x, y, s, r) => { for (const [col, d] of [['#2f5a3c', -1], ['#9aa748', 1]]) { c.fillStyle = col; c.beginPath(); for (let i = 0; i < 3; i++) dab(c, x + (i - 1) * 2.6 * s + d, y - 4 * s, (9 + r() * 5) * s, 1.3 * s, -Math.PI / 2 + (i - 1) * .38 + d * .12); c.fill(); } };
-const stone = (c, x, y, s) => { oval(c, SHADE + '66', x - 2 * s, y + 1.5 * s, 7 * s, 3 * s); oval(c, '#77796a', x, y - 1.5 * s, 6 * s, 4 * s); oval(c, '#b9b394', x + 1.4 * s, y - 2.8 * s, 3.8 * s, 2.2 * s); };
+export const tuft = (c, x, y, s, r) => { for (const [col, d] of [['#2f5a3c', -1], ['#9aa748', 1]]) { c.fillStyle = col; c.beginPath(); for (let i = 0; i < 3; i++) dab(c, x + (i - 1) * 2.6 * s + d, y - 4 * s, (9 + r() * 5) * s, 1.3 * s, -Math.PI / 2 + (i - 1) * .38 + d * .12); c.fill(); } };
+export const stone = (c, x, y, s) => { oval(c, SHADE + '66', x - 2 * s, y + 1.5 * s, 7 * s, 3 * s); oval(c, '#77796a', x, y - 1.5 * s, 6 * s, 4 * s); oval(c, '#b9b394', x + 1.4 * s, y - 2.8 * s, 3.8 * s, 2.2 * s); };
 const PATHS = [[[735, 1222], [845, 1335], [BOARD.door.x + 20, BOARD.door.y]], [[790, 1105], [858, 985], [EARTH.door.x + 15, EARTH.door.y]], [[800, 1128], [890, 1122], [GAME.door.x + 15, GAME.door.y]]]; // 건물로 가는 흙길
 const along = ([a, m, b], t) => { const f = j => (1 - t) ** 2 * a[j] + 2 * t * (1 - t) * m[j] + t * t * b[j]; return { x: f(0), y: f(1) }; };
 const onPath = (p, gap) => PATHS.some(q => { for (let t = 0; t <= 1; t += .1) if (dist(along(q, t), p) < gap) return true; });

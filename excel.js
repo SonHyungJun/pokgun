@@ -1,5 +1,5 @@
 // 엑셀(.xlsx) 파일 만들기. xlsx는 XML 문서 몇 개를 zip으로 묶은 것이라 외부 도구 없이 직접 만든다.
-import { addDays, score, rank, certPoint, HEART_START } from './core.js?v=14';
+import { addDays, score, rank, certPoint, HEART_START } from './core.js?v=15';
 
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const serial = ms => ms / 86400000 + 25569; // 엑셀 날짜 = 1899-12-30부터 센 날수

@@ -1,9 +1,9 @@
 // 포스터풍 자전거 마을을 캔버스에 그리고, 라이더를 움직인다
-import { W, H, START, BUILDINGS, BOARD, EARTH, GAME, STAND, roadFor, buildingsFor, walkable, route, length, speedFor, dist } from './map.js?v=14';
-import { landscape, plant, tree } from './scenery.js?v=14';
-import { building, live } from './buildings.js?v=14';
-import { rider, SUIT } from './rider.js?v=14';
-import { place } from './earth.js?v=14';
+import { W, H, START, BUILDINGS, BOARD, EARTH, GAME, STAND, roadFor, buildingsFor, walkable, route, length, speedFor, dist } from './map.js?v=15';
+import { landscape, plant, tree } from './scenery.js?v=15';
+import { building, live } from './buildings.js?v=15';
+import { rider, SUIT } from './rider.js?v=15';
+import { place } from './earth.js?v=15';
 
 export { rider };
 export const C = { ink: '#1b2b38', cream: '#f8e3b8', gold: '#fdd017', teal: '#1f5f73', red: '#c8452f', wood: '#8a5a35' };
