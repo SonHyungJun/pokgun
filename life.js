@@ -16,8 +16,9 @@ export const drawSky = (g, sky, t, cam, vw) => {
 // 바람에 흔들려도 앞뒤가 어색하지 않은 나무: 바로 앞에 다른 나무가 없는 것만 고른다
 export const windy = trees => new Set(trees.filter(t => !trees.some(o => o !== t && Math.abs(o.x - t.x) < 44 && o.y >= t.y && o.y - t.y < 84)));
 // 바람은 왼쪽에서 오른쪽으로 물결처럼 지나간다. gust가 클 때 나무가 크게 눕는다
+const CALM = .6; // 바람의 빠르기: 나무, 바람 줄기, 날리는 잎에 함께 쓴다
 const gust = (x, t) => Math.max(0, Math.sin(t * .9 - x * .0045)) ** 2;
-export const sway = (g, o, t, fine) => { const s = -gust(o.x, t) * .13 + Math.sin(t * 2.6 + o.x * .05 + o.y) * .035; g.save(); g.translate(o.x, o.y); g.transform(1, 0, s, 1, 0, 0); tree(g, { ...o, x: 0, y: 0, fine }); g.restore(); };
+export const sway = (g, o, time, fine) => { const t = time * CALM, s = -gust(o.x, t) * .13 + Math.sin(t * 2.6 + o.x * .05 + o.y) * .035; g.save(); g.translate(o.x, o.y); g.transform(1, 0, s, 1, 0, 0); tree(g, { ...o, x: 0, y: 0, fine }); g.restore(); };
 let gloom = null; // 땅 위를 지나는 구름 그림자
 const shadePic = () => { if (gloom) return gloom; gloom = document.createElement('canvas'); gloom.width = 256; gloom.height = 128; const c = gloom.getContext('2d'); for (const [x, y, r] of [[80, 70, 58], [128, 56, 56], [180, 72, 54]]) { const q = c.createRadialGradient(x, y, r * .35, x, y, r); q.addColorStop(0, 'rgba(10,46,58,.5)'); q.addColorStop(1, 'rgba(10,46,58,0)'); c.fillStyle = q; c.fillRect(0, 0, 256, 128); } return gloom; };
 const star = (c, x, y, r) => { const q = r * .16; c.moveTo(x, y - r); c.lineTo(x + q, y - q); c.lineTo(x + r, y); c.lineTo(x + q, y + q); c.lineTo(x, y + r); c.lineTo(x - q, y + q); c.lineTo(x - r, y); c.lineTo(x - q, y - q); c.closePath(); };
@@ -42,7 +43,7 @@ export const createLife = () => {
     air(g, t, cam, vw, vh) { // 화면을 가로지르는 새 떼, 바람 줄기, 날리는 잎
       const n = t / 63, trip = Math.floor(n), u = (n - trip) * 63 / 33, /* 33초 동안 천천히 지나가고 30초 쉰다 */ X = cam.x - 90 + u * (vw + 180), Y = cam.y + vh * [.34, .6, .2][trip % 3] - u * vh * .1 + Math.sin(t) * 8;
       if (u < 1) for (const [col, w, d, a] of [['#0f3a3f', 3, 46, .3], ['#fffaf0', 3.6, 0, 1]]) { g.strokeStyle = col; g.lineWidth = w; g.globalAlpha = a; g.lineCap = g.lineJoin = 'round'; g.beginPath(); for (let i = 0; i < 7; i++) { const r = Math.ceil(i / 2), e = i % 2 ? 1 : -1; wings(g, X - r * 27 - d * .5, Y + d + e * r * 15 + Math.sin(t * 1.4 + i) * 4, 1.55 - r * .1, t * 4 + i * 1.3); } g.stroke(); }
-      g.strokeStyle = '#fffbe8'; g.lineWidth = 2.4; g.lineCap = 'round'; for (let i = 0; i < 3; i++) { const q = (t * .23 + i / 3) % 1, x = cam.x - 160 + q * (vw + 260), y = cam.y + vh * (.24 + i * .27) + Math.sin(q * 7 + i) * 12; g.globalAlpha = Math.sin(q * Math.PI) * .5; g.beginPath(); g.moveTo(x - 85, y + 5); g.bezierCurveTo(x - 45, y - 9, x - 5, y + 10, x + 38, y - 3); g.bezierCurveTo(x + 62, y - 11, x + 58, y - 27, x + 44, y - 21); g.stroke(); }
+      t *= CALM; g.strokeStyle = '#fffbe8'; g.lineWidth = 2.4; g.lineCap = 'round'; for (let i = 0; i < 3; i++) { const q = (t * .23 + i / 3) % 1, x = cam.x - 160 + q * (vw + 260), y = cam.y + vh * (.24 + i * .27) + Math.sin(q * 7 + i) * 12; g.globalAlpha = Math.sin(q * Math.PI) * .5; g.beginPath(); g.moveTo(x - 85, y + 5); g.bezierCurveTo(x - 45, y - 9, x - 5, y + 10, x + 38, y - 3); g.bezierCurveTo(x + 62, y - 11, x + 58, y - 27, x + 44, y - 21); g.stroke(); }
       g.globalAlpha = 1; for (let i = 0; i < 9; i++) { const q = (t * .1 + i / 9) % 1, x = cam.x + (i * 233 + t * 70) % (vw + 80) - 40, y = cam.y + q * (vh + 40) - 20; if (y < 500) continue; g.save(); g.translate(x, y + Math.sin(t * 2 + i) * 14); g.rotate(t * 2 + i); g.scale(1, .4 + Math.abs(Math.sin(t * 2.6 + i)) * .6); g.fillStyle = ['#f2c53d', '#e8894a', '#c3cf5a'][i % 3]; g.beginPath(); dab(g, 0, 0, 15, 5.4, 0); g.fill(); g.restore(); }
     },
   };
