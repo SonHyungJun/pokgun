@@ -196,6 +196,7 @@ const open = run(async (id, rode) => {
   $('ptitle').textContent = id === 'me' ? '내 라이더 꾸미기' : SPOTS.find(b => b.id === id).name;
   for (const s of document.querySelectorAll('[data-panel]')) s.hidden = s.dataset.panel !== id;
   if (id === 'cert') { drawMine(); gate(rode); }
+  $('gboard').hidden = id !== 'game';
   $('panel').showModal(); $('panel').scrollTop = 0;
   if (id === 'cert' && rode) $('gateyes').focus();
   if (id === 'plaza') { $('left').textContent = '불러오는 중입니다.'; $('people').replaceChildren(); drawPodium(); await drawPlaza(true); }
@@ -228,7 +229,7 @@ const cover = r => {
   $('gstart').textContent = r ? '다시 하기' : '시작'; $('gplace').textContent = '';
 };
 // 월간랭킹: 이번 달 최고 점수만 겨룬다. 매월 1일 0시(한국 시간)에 새로 시작
-const board = on => { $('monthly').hidden = !on; $('gplay').hidden = on; };
+const board = on => { $('monthly').hidden = !on; $('gplay').hidden = on; $('gboard').textContent = on ? '게임으로' : '월간랭킹'; };
 const ended = async r => {
   cover(r); const who = me?.id, text = $('gscore').textContent;
   try { await api.saveGame(r.points, r.seconds); const mine = (await api.gameRanking()).find(g => g.mine); if (who === me?.id && text === $('gscore').textContent && mine) $('gplace').textContent = `월간랭킹 ${mine.place}위`; }
@@ -245,7 +246,12 @@ const drawMonthly = async () => {
     if (g.mine) li.className = 'me'; li.append(n, face, who, p); return li;
   }));
 };
-$('gboard').onclick = run(drawMonthly); $('mback').onclick = () => { board(false); $('gboard').focus(); };
+$('gboard').onclick = run(async () => {
+  if (!$('monthly').hidden) return board(false);
+  if ($('gcover').hidden) { game.stop(); cover(); game.ready(); } // 달리는 중에 누르면 그 판은 그만둔다
+  await drawMonthly();
+});
+$('mback').onclick = () => { board(false); $('gboard').focus(); };
 const game = createGame({ canvas: $('ride'), now: $('glead'), gapText: $('ggap'), time: $('gtime'), say: $('gsay'), warn: $('gwarn'), gas: $('ggas'), brake: $('gbrake'), look: () => lookOf(byMe()), sound: fx.play, hush: fx.hush, onEnd: ended });
 $('gstart').onclick = () => { $('gcover').hidden = true; $('gstart').blur(); fx.unlock(); game.start(); };
 const showFx = () => { $('gsound').textContent = fx.effects() ? '효과음 끄기' : '효과음 켜기'; $('gsound').setAttribute('aria-pressed', fx.effects()); };

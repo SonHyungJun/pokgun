@@ -1,5 +1,5 @@
 // 미니게임 효과음. 게임에 들어올 때 미리 받아 두고, 시작 버튼을 누를 때 소리를 연다
-const NAMES = ['bell', 'deer', 'rain', 'hole', 'light', 'hill', 'tunnel', 'crash', 'ya'], KEY = 'pokgun-effects';
+const NAMES = ['bell', 'deer', 'rain', 'hole', 'light', 'hill', 'corner', 'tunnel', 'crash', 'ya'], KEY = 'pokgun-effects';
 const files = {}, buffers = {}, live = new Set();
 let ac, on = true;
 try { on = localStorage.getItem(KEY) !== 'off'; } catch { /* 저장이 막힌 브라우저 */ }

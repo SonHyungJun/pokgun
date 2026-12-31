@@ -31,6 +31,7 @@ const sign = (c, id) => {
   if (id === 'hole') { line(c, C.ink, 4, -24, 16, -11, 16); line(c, C.ink, 4, 11, 16, 24, 16); c.beginPath(); c.arc(0, 14, 10, .2, Math.PI - .2); c.stroke(); }
   if (id === 'light') { box(c, C.ink, -8, -12, 16, 38, 5); oval(c, '#5b2620', 0, -5, 4.6); oval(c, '#8a7a2a', 0, 7, 4.6); oval(c, '#3fe07f', 0, 19, 4.6); }
   if (id === 'hill') { poly(c, C.ink, -22,2, 24,25, -22,25); line(c, C.ink, 3.4, -4, -5, 14, 5); poly(c, C.ink, 19,8, 10,8, 14,0); }
+  if (id === 'corner') { c.strokeStyle = C.ink; c.lineWidth = 6; c.beginPath(); c.moveTo(-10, 26); c.lineTo(-10, 12); c.quadraticCurveTo(-10, 2, 2, 2); c.stroke(); poly(c, C.ink, 1,-7, 15,2, 1,11); }
   if (id === 'tunnel') { c.fillStyle = C.ink; c.beginPath(); c.arc(0, 10, 17, Math.PI, 0); c.lineTo(17, 25); c.lineTo(-17, 25); c.fill(); poly(c, C.gold, -2,10, 2,10, 7,25, -7,25); }
 };
 
@@ -61,9 +62,10 @@ export const createGame = ({ canvas, now, gapText, time, say, warn, gas, brake, 
     box(g, '#d8392b99', near, floor - 7, back - near, 17); box(g, '#3fd07acc', far, floor - 7, near - far, 17); g.fillStyle = '#fff'; g.fillRect(near - 1, floor - 7, 2, 17); g.fillRect(far - 1, floor - 7, 2, 17);
     if (e?.id === 'hole' && e.acted) { const x = leadX + 46 - after * 34; oval(g, '#4c5150', x, floor + 3, 21, 6); oval(g, '#23282a', x, floor + 2, 17, 4.4); }
     if (e?.id === 'light') { g.save(); g.translate(leadX + (e.acted ? 50 - after * 12 : 50 + (e.warn - e.t) * 16), floor - 9); { const q = e.acted ? .8 : .8 - (e.warn - e.t) * .14; g.scale(q, q); } lamp(g, false); g.restore(); }
+    if (e?.id === 'corner') for (let i = 0; i < 3; i++) { const x = leadX + 40 + i * 30 + (e.acted ? -after * 22 : (e.warn - e.t) * 55); box(g, C.ink, x + 9, floor - 24, 3, 16); box(g, '#c8322a', x, floor - 44, 21, 21, 2); poly(g, '#fff', x + 5,floor - 40, x + 10,floor - 40, x + 16,floor - 33.5, x + 10,floor - 27, x + 5,floor - 27, x + 11,floor - 33.5); } // 급커브를 알리는 갈매기 표지
     if (e?.id === 'deer' && e.acted && after < 1.8) { g.save(); g.translate(leadX + 62 - after * 8, floor - 16 + after * 26); g.scale(-1, 1); deer(g, t * 17, Math.sin(Math.min(1, after / 1.2) * Math.PI) * 16); g.restore(); }
     // 앞 라이더
-    const me = look(), signal = !s.over && (e ? (e.id === 'hole' || e.id === 'light') && e.t > .4 && after < 1 : s.change < 1 && s.next < s.goal);
+    const me = look(), signal = !s.over && (e ? (e.id === 'hole' || e.id === 'light' || e.id === 'corner') && e.t > .4 && after < 1 : s.change < 1 && s.next < s.goal);
     g.save(); g.globalAlpha = 1 - dark * .62; g.translate(leadX, floor); if (crash) { g.translate(5, 0); g.rotate(.12); }
     rider(g, 'side', false, spin * 1.02, { jersey: me.jersey === 'yellow' ? 'polka' : 'yellow', bike: 'red', helmet: 'white' });
     if (signal) { line(g, '#b06d48', 4, 3, -38, -9, -25, -16, -14); oval(g, '#b06d48', -17, -12, 3.2); } // 아래로 뻗은 손: 속도를 줄인다는 수신호
@@ -104,7 +106,7 @@ export const createGame = ({ canvas, now, gapText, time, say, warn, gas, brake, 
       const before = s.event, acted = before?.acted; step(s, dt, hold()); cue(before, acted); road += s.me / 3.6 * PX * dt * .8; const { gas: up, brake: down } = hold(); if (!calm.matches && !down) spin += (up ? 15 : 7) * dt; // 가속하면 페달이 빨리 돈다
       if (s.over) { phase = 'end'; ended = 0; letGo(); if (s.over === 'crash') navigator.vibrate?.(180); }
     } else if (phase === 'end') { ended += dt; if (ended > 1.1) { phase = 'done'; onEnd({ over: s.over, why: s.why, seconds: s.t, safe: s.safe, points: Math.round(s.points) }); } }
-    const ease = Math.min(1, dt * 3); wide += (Math.max(4, s.zone.limit * .5 + 1.5, s.gap + .7) - wide) * ease; tilt += ((s.event?.id === 'hill' ? 5 : 0) - tilt) * ease; dark += ((s.event?.id === 'tunnel' && s.event.acted ? 1 : 0) - dark) * ease; seat += (aimX - seat) * Math.min(1, dt * 2); wood += ((s.event?.id === 'deer' ? 1 : 0) - wood) * ease;
+    const ease = Math.min(1, dt * 3); wide += (Math.max(4, s.zone.limit * .5 + 1.5, s.gap + .7) - wide) * ease; tilt += ((s.event?.slope ? 5 : 0) - tilt) * ease; dark += ((s.event?.id === 'tunnel' && s.event.acted ? 1 : 0) - dark) * ease; seat += (aimX - seat) * Math.min(1, dt * 2); wood += ((s.event?.id === 'deer' ? 1 : 0) - wood) * ease;
     draw(); words(); raf = phase === 'done' ? 0 : requestAnimationFrame(loop);
   };
   const run = () => { cancelAnimationFrame(raf); last = performance.now(); raf = requestAnimationFrame(loop); };

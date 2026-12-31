@@ -152,11 +152,11 @@ figcaption{padding-top:8px;text-align:center}
 @media (max-height:520px){#ride{height:170px}#pedals button{min-height:56px}}
 #panel #gsay.go{background:#2c7a4b}
 #gsound{display:block;margin:0 0 10px auto;font-size:15px}
-#gcover .row{justify-content:center;margin:0}#gcover #gboard{background:var(--cream)}#panel #gplace{color:var(--gold);font-weight:700}
+#gboard{margin-left:auto;margin-right:8px;background:var(--gold);color:var(--ink)}#panel #gplace{color:var(--gold);font-weight:700}
 #mtitle{margin-top:0;font-size:26px}#mstate:empty{display:none}#mback{width:100%;margin-top:12px}
 #mlist{list-style:none;margin:0;padding:0}#mlist li{display:flex;align-items:center;gap:10px;padding:6px 8px;border-top:1px solid #0002}#mlist .me{background:#ffe89a;border-radius:10px}
 #mlist b{flex:none;width:34px;height:34px;border-radius:50%;font:18px/34px "Black Han Sans",sans-serif;text-align:center}#mlist .top1{background:var(--gold)}#mlist .top2{background:#d5dade}#mlist .top3{background:#e0a878}
 #mlist canvas{flex:none}#mlist span{flex:1;overflow-wrap:anywhere}#mlist strong{flex:none;font:19px "Black Han Sans",sans-serif;color:var(--teal)}
-#gcover .row{flex-wrap:nowrap;width:100%;max-width:300px}#panel #gcover .row button{flex:1;min-width:0;padding:6px 4px;white-space:nowrap}#mnote{text-wrap:balance}
+#mnote{text-wrap:balance}
 @media (max-height:640px){#stage:has(#gcover:not([hidden])) #ride{height:236px}}
 #monthly{word-break:keep-all}

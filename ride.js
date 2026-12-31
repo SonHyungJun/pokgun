@@ -9,7 +9,9 @@ export const EVENTS = {
   hole: { talk: '도로 표면이 좋지 않은 거 같아', say: '앞에 구멍이 있어. 간격을 더 벌려야 돼!', when: '앞에 구멍이 있을 때', min: 2, max: 4, limit: 7, drop: 28, rate: 40, warn: 3, hold: 3.5 },
   light: { talk: '전방에 교차로가 보인다', say: '파란불이야. 속도를 줄이면서 안전하게 건너자!', when: '교차로에서', min: 3, max: 5, limit: 8, to: 20, rate: 32, warn: 3, hold: 4.5 },
   // 내리막은 급감속이 없다. 둘 다 빨라지는데 뒷사람이 더 빨라져서 브레이크로 간격을 지켜야 한다
-  hill: { talk: '다운힐은 즐거워!', say: '저절로 빨라지고 있어. 브레이크로 간격을 지켜야 돼!', when: '내리막에서', min: 2, max: 4, limit: 7, from: 65, warn: 3, hold: 5.5, slope: 16 },
+  hill: { talk: '다운힐은 즐거워!', say: '저절로 빨라지고 있어. 브레이크로 간격을 지켜야 돼!', when: '내리막에서', min: 2, max: 4, limit: 7, from: 65, warn: 3, hold: 3.5, slope: 16, then: 'corner' },
+  // 내리막 끝에 늘 이어진다. 급감속이 시작되면 저절로 빨라지는 것은 멈춘다
+  corner: { talk: '코너가 보여', say: '코너야. 속도를 줄여야 돼!', when: '코너에서', min: 3, max: 5, limit: 8, to: 30, rate: 35, warn: 3, hold: 4, slope: 16, follows: true },
   tunnel: { talk: '터널이 보인다', say: '터널이야. 앞이 잘 안 보여! 간격을 더 벌려야 돼!', when: '터널에서', min: 2, max: 4, limit: 7, drop: 28, rate: 38, warn: 3, hold: 5 },
 };
 const toward = (v, goal, by) => v < goal ? Math.min(goal, v + by) : Math.max(goal, v - by);
@@ -23,9 +25,9 @@ const plan = s => {
   for (let v = 30; v <= 60; v += 5) { const d = Math.abs(v - s.goal); if (d >= 5 && d <= big) list.push(v); }
   return pick(list, s.rnd);
 };
-const begin = s => {
-  if (!s.deck.length) { s.deck = Object.keys(EVENTS); for (let i = s.deck.length - 1; i > 0; i--) { const j = Math.floor(s.rnd() * (i + 1)); [s.deck[i], s.deck[j]] = [s.deck[j], s.deck[i]]; } if (s.deck.at(-1) === s.last) s.deck.reverse(); }
-  const id = s.last = s.deck.pop(), e = EVENTS[id]; // 같은 일이 잇달아 나오지 않는다
+const begin = (s, follow) => {
+  if (!follow && !s.deck.length) { s.deck = Object.keys(EVENTS).filter(k => !EVENTS[k].follows); for (let i = s.deck.length - 1; i > 0; i--) { const j = Math.floor(s.rnd() * (i + 1)); [s.deck[i], s.deck[j]] = [s.deck[j], s.deck[i]]; } if (s.deck.at(-1) === s.last) s.deck.reverse(); }
+  const id = follow || (s.last = s.deck.pop()), e = EVENTS[id]; // 같은 일이 잇달아 나오지 않는다
   s.event = { id, ...e, t: 0, acted: false, gapThen: null }; s.zone = { min: e.min, max: e.max, limit: e.limit };
   if (e.from) s.goal = e.from;
 };
@@ -38,8 +40,9 @@ export const step = (s, dt, { gas = false, brake = false } = {}) => {
   s.t += dt; const e = s.event;
   if (e) {
     e.t += dt;
-    if (!e.acted && e.t >= e.warn) { e.acted = true; e.gapThen = s.gap; if (e.rate) s.goal = Math.min(s.lead, e.to ?? Math.max(20, s.lead - e.drop)); }
-    if (e.t >= e.warn + e.hold) { s.event = null; s.quiet = Math.max(4.5, 8 - s.t / 30); s.relax = 4; s.change = 5; s.goal = Math.max(30, Math.min(60, Math.round(s.lead / 5) * 5)); s.next = plan(s); s.zone = { ...NORMAL, limit: s.zone.limit }; }
+    if (!e.acted && e.t >= e.warn) { e.acted = true; e.gapThen = s.gap; if (e.rate) { e.slope = 0; s.goal = Math.min(s.lead, e.to ?? Math.max(20, s.lead - e.drop)); } }
+    if (e.t >= e.warn + e.hold && e.then) begin(s, e.then);
+    else if (e.t >= e.warn + e.hold) { s.event = null; s.quiet = Math.max(4.5, 8 - s.t / 30); s.relax = 4; s.change = 5; s.goal = Math.max(30, Math.min(60, Math.round(s.lead / 5) * 5)); s.next = plan(s); s.zone = { ...NORMAL, limit: s.zone.limit }; }
   } else {
     if (s.relax > 0) s.relax -= dt; else s.zone.limit = Math.max(NORMAL.limit, s.zone.limit - dt * 1.2); // 이벤트가 끝나면 다시 붙을 시간을 준다
     s.change -= dt; if (s.change <= 0) { s.goal = s.next; s.next = plan(s); s.change = 5; }
