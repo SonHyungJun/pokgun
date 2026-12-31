@@ -17,7 +17,7 @@ export const place = km => {
 export const globe = (c, x, y, r, at, small) => {
   const s0 = Math.sin(at.lat * .6 * rad), c0 = Math.cos(at.lat * .6 * rad);
   const spot = (lon, lat) => { const l = (lon - at.lon) * rad, p = lat * rad, cp = Math.cos(p); return { x: x + r * cp * Math.sin(l), y: y - r * (c0 * Math.sin(p) - s0 * cp * Math.cos(l)), z: s0 * Math.sin(p) + c0 * cp * Math.cos(l) }; };
-  const g = c.createRadialGradient(x - r * .35, y - r * .4, r * .1, x, y, r); g.addColorStop(0, '#5fb0c6'); g.addColorStop(1, '#1f5f73');
+  const g = c.createRadialGradient(x + r * .35, y - r * .4, r * .1, x, y, r); g.addColorStop(0, '#5fb0c6'); g.addColorStop(1, '#1f5f73');
   c.fillStyle = g; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill();
   c.fillStyle = '#f3dfa6'; for (const [lon, lat] of dots) { const p = spot(lon, lat); if (p.z > .06) { c.beginPath(); c.arc(p.x, p.y, r * .031 * (.45 + .55 * p.z), 0, 7); c.fill(); } }
   if (small) return;
