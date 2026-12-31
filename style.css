@@ -9,7 +9,7 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;background:url(backdro
 #content>*{width:100%;max-width:960px;margin-inline:auto}
 header{display:flex;align-items:center;justify-content:space-between;gap:12px;color:var(--cream);text-shadow:0 2px 6px #0009}
 h1,h2,.totals b,button,.upload,summary{font-family:"Black Han Sans","Gowun Dodum",sans-serif;font-weight:400}
-h1{margin:0;font-size:60px;line-height:1.05;color:var(--gold)}
+h1{margin:0;font-size:clamp(34px,10.5vw,56px);word-break:keep-all;line-height:1.05;color:var(--gold)}
 h2{margin:0 0 8px}
 .sub{margin:0;font-size:15px}
 .card{background:var(--paper);border-radius:14px;padding:16px;box-shadow:0 6px 24px #0005}
@@ -38,6 +38,13 @@ th,td{padding:6px 3px;border-bottom:1px solid #0002;text-align:right;white-space
 th:nth-child(-n+2),td:nth-child(-n+2){text-align:left}
 tr.me{background:#ffe89a}
 #admin{margin-top:12px}
+#music{flex:none}
+.tools{margin-top:12px}
+button.danger{background:#b3261e;color:#fff}
+button:disabled{opacity:.5;cursor:default}
+dialog{width:min(420px,calc(100% - 32px));border:0;border-radius:14px;padding:20px;background:var(--paper);color:var(--ink)}
+dialog::backdrop{background:#000a}
+dialog p{margin:0 0 16px}
 /* 휴대폰·태블릿: 로그인 뒤에는 라이더가 있는 부분만 작게 */
 @media (max-width:999px){
   body.in #poster{height:min(62vw,420px);object-fit:cover;object-position:50% 71%}
@@ -52,7 +59,7 @@ tr.me{background:#ffe89a}
   #content{padding:0;align-content:start;min-height:calc(100vh - 48px)}
   body:not(.in) #content{align-content:center}
   body:not(.in) #content>*{max-width:480px}
-  h1{font-size:84px}
+  h1{font-size:clamp(44px,4.6vw,68px)}
 }
 @media (min-width:1280px){
   .tabs{display:none}

@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#1b2b38">
-<title>폭군 - 안장 위의 주간 랭킹</title>
+<title>안장 위의 제왕 - 주간 랭킹</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Gowun+Dodum&display=swap">
-<link rel="stylesheet" href="style.css?v=2">
+<link rel="stylesheet" href="style.css?v=4">
 </head>
 <body>
 
@@ -15,8 +15,8 @@
   <div id="content">
   <header>
     <div>
-      <h1>폭군</h1>
-      <p class="sub">그대가 안장 위의 폭군인가?</p>
+      <h1>안장 위의 제왕</h1>
+      <p class="sub">그대가 안장 위의 제왕인가?</p>
     </div>
     <button id="music" type="button" aria-pressed="false">음악 켜기</button>
   </header>
@@ -66,6 +66,7 @@
     </div>
     <details id="admin" class="card" hidden>
       <summary>관리자</summary>
+      <div class="row tools"><button id="excel" type="button">기록 다운로드</button><button id="clear" type="button" class="danger">전체기록 초기화</button></div>
       <label>주간 선택 <select id="aweek"></select></label>
       <ul id="alist"></ul>
       <form id="reset"><label>아이디 <input name="nickname" required></label><label>새 비밀번호 <input name="password" type="password" minlength="6" required autocomplete="new-password"></label><button>비밀번호 초기화</button></form>
@@ -73,6 +74,11 @@
   </div>
   </div>
 </main>
-<script type="module" src="app.js?v=3"></script>
+<dialog id="ask" aria-labelledby="askt">
+  <h2 id="askt">전체 기록을 초기화 합니까?</h2>
+  <p>모든 회원의 기록과 캡처가 지워지며 되돌릴 수 없습니다. 필요하면 먼저 엑셀로 내려받아 두세요. 회원 아이디는 그대로 남습니다.</p>
+  <div class="row"><button id="yes" type="button" class="danger">예</button><button id="no" type="button" class="ghost" autofocus>아니오</button></div>
+</dialog>
+<script type="module" src="app.js?v=4"></script>
 </body>
 </html>
