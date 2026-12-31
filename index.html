@@ -40,7 +40,7 @@
     <b id="hello"></b>
     <button class="music" type="button" aria-pressed="true">음악 끄기</button>
     <button id="logout" type="button">로그아웃</button>
-    <nav aria-label="바로가기"><button type="button" data-open="cert">인증센터</button><button type="button" data-open="plaza">칭찬의 광장</button><button type="button" data-open="rank">랭킹 확인소</button><button type="button" data-open="admin" hidden>관리자 숙소</button><button type="button" data-open="photo">이번 주의 사진</button><button type="button" data-open="game">미니게임</button><button type="button" data-open="earth">지구종주</button><button type="button" data-open="me">내 라이더 꾸미기</button></nav>
+    <nav aria-label="바로가기"><button type="button" data-open="cert">인증센터</button><button type="button" data-open="plaza">칭찬의 광장</button><button type="button" data-open="rank">랭킹 확인소</button><button type="button" data-open="admin" hidden>관리자 숙소</button><button type="button" data-open="photo">Weekly Photo</button><button type="button" data-open="game">미니게임</button><button type="button" data-open="earth">지구종주</button><button type="button" data-open="me">내 라이더 꾸미기</button></nav>
     <div id="stat" hidden><button id="level" type="button" data-open="me"><b></b><i><s></s></i><small></small></button><button id="lap" type="button" data-open="earth"></button></div>
     <p class="note demo" hidden>체험 모드: 기록은 이 기기에만 저장됩니다.</p>
   </header>
@@ -125,6 +125,14 @@
   </section>
 
   <section data-panel="game">
+    <div id="monthly" hidden>
+      <h3 id="mtitle"></h3>
+      <p id="mnote" class="small"></p>
+      <p id="mstate" role="status"></p>
+      <ol id="mlist"></ol>
+      <button id="mback" type="button">게임으로</button>
+    </div>
+    <div id="gplay">
     <div id="hud"><div>앞 라이더<b id="glead"></b></div><div>간격<b id="ggap"></b></div><div>버틴 시간<b id="gtime"></b></div></div>
     <p id="gsay" role="status"></p>
     <div id="stage">
@@ -134,14 +142,16 @@
         <h3 id="gtitle"></h3>
         <p id="gtext"></p>
         <p id="gscore"></p>
-        <button id="gstart" type="button">시작</button>
+        <p id="gplace" role="status"></p>
+        <div class="row"><button id="gstart" type="button">시작</button><button id="gboard" type="button">월간랭킹</button></div>
       </div>
     </div>
     <div id="pedals"><button id="ggas" type="button">가속</button><button id="gbrake" type="button">브레이크</button></div>
     <p class="small finger">버튼을 누르고 있는 동안 움직입니다. 둘 다 떼면 천천히 느려집니다.</p>
     <p class="small mouse">버튼을 누르고 있거나, 왼쪽 방향키(가속)와 오른쪽 방향키(브레이크)를 쓰세요. 둘 다 떼면 천천히 느려집니다.</p>
-    <p class="small">게임 속 거리는 이해를 돕기 위한 값입니다. 실제 도로에서는 최소 1m를 지키고, 빠르거나 위험할수록 더 벌려 주세요. 초록색 안에 있는 동안은 점수가 두 배로 오릅니다. 게임 점수는 레벨과 랭킹에 들어가지 않습니다.</p>
+    <p class="small">게임 속 거리는 이해를 돕기 위한 값입니다. 실제 도로에서는 최소 1m를 지키고, 빠르거나 위험할수록 더 벌려 주세요. 초록색 안에 있는 동안은 점수가 두 배로 오릅니다. 게임 점수는 월간랭킹에만 쓰이고, 레벨과 라이딩 랭킹에는 들어가지 않습니다.</p>
     <button id="gsound" type="button" class="ghost"></button>
+    </div>
   </section>
 
   <section data-panel="photo">
@@ -158,7 +168,7 @@
     <p class="small">새로 올리면 바로 그 곡이 모든 회원에게 나오고, 예전에 올린 곡은 지워집니다. MP3나 M4A, 15MB까지 올릴 수 있고 5MB 이하를 추천합니다. 직접 만들었거나 사용 허락을 받은 음악만 올려 주세요.</p>
     <ul id="songs" class="media"></ul>
     <label class="upload">새 음악으로 바꾸기<input id="songfile" type="file" accept=".mp3,.m4a,audio/mpeg,audio/mp4"></label>
-    <h3>이번 주의 사진</h3>
+    <h3>Weekly Photo</h3>
     <p class="small">새로 올리면 예전 사진은 모두 지워지고, 새 사진이 지도 오른쪽 아래 전광판에 나옵니다. 여러 장을 보여주려면 한 번에 골라 주세요(10장까지). 사진 속 촬영 위치 정보는 자동으로 지웁니다. 얼굴이 나온 분께는 먼저 허락을 받아 주세요.</p>
     <label>사진 설명 (선택) <input id="phototitle" maxlength="60" placeholder="예: 업힐왕, 북악스카이웨이"></label>
     <label class="upload">새 사진으로 바꾸기<input id="photofile" type="file" accept="image/*" multiple></label>

@@ -1,5 +1,5 @@
 import { SUPABASE_URL, SUPABASE_KEY, EMAIL_DOMAIN } from './config.js';
-import { weekStart, range, thursday, emailFor, addDays, certPoint, levelOf, lookFor, PLAIN, HEART_START, HEART_LIMIT } from './core.js?v=11';
+import { kst, weekStart, range, thursday, emailFor, addDays, certPoint, levelOf, lookFor, PLAIN, HEART_START, HEART_LIMIT } from './core.js?v=11';
 
 export const demo = !SUPABASE_URL || !SUPABASE_KEY;
 
@@ -59,6 +59,11 @@ function demoBackend() {
     },
     async setLook(look) { const d = load(); d.looks = { ...d.looks, [d.me]: { ...PLAIN, ...look } }; save(d); },
     async journey() { const d = load(), week = weekStart(), sum = f => d.records.filter(f).reduce((s, r) => s + r.km, 0); return { total: sum(() => true), week: sum(r => r.week === week), mine: sum(r => r.week === week && r.userId === d.me) }; },
+    async saveGame(points) { const d = load(), month = kst().toISOString().slice(0, 7), old = d.games?.[d.me]; if (old?.month === month && old.points >= points) return; d.games = { ...d.games, [d.me]: { month, points } }; save(d); },
+    async gameRanking() {
+      const d = load(), month = kst().toISOString().slice(0, 7), list = Object.entries(d.games || {}).filter(([, g]) => g.month === month).map(([id, g]) => ({ nickname: d.users.find(u => u.id === id).nickname, points: g.points, mine: id === d.me })).sort((a, b) => b.points - a.points);
+      return list.map(g => ({ ...g, place: 1 + list.findIndex(o => o.points === g.points) }));
+    },
     async media() { return [...shelf]; }, // 체험 모드의 음악과 사진은 새로고침하면 사라짐
     async addMedia(kind, blob, title) { shelf.unshift({ id: crypto.randomUUID(), kind, title, active: false, url: URL.createObjectURL(blob) }); },
     async dropMedia(m) { shelf.splice(shelf.findIndex(x => x.id === m.id), 1); },
@@ -125,6 +130,8 @@ async function supabaseBackend() {
     },
     async setLook(l) { ok(await db.rpc('set_look', { p_bike: l.bike, p_helmet: l.helmet, p_flag: l.flag, p_wheel: l.wheel, p_cape: l.cape })); },
     async journey() { const [r] = ok(await db.rpc('journey')); return { total: Number(r.total_km), week: Number(r.week_km), mine: Number(r.my_km) }; },
+    async saveGame(points, seconds) { ok(await db.rpc('save_game', { p_points: points, p_seconds: Math.round(seconds * 100) / 100 })); },
+    async gameRanking() { return ok(await db.rpc('game_ranking')).map(r => ({ place: Number(r.place), nickname: r.nickname, points: r.points, mine: r.mine })); },
     // 최신순. 파일 주소는 30일짜리를 받아 28일 동안 다시 써서, 같은 파일을 매번 내려받지 않게 한다
     async media() {
       const list = ok(await db.from('media').select('*').order('created_at', { ascending: false }));

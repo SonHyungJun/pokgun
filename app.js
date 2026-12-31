@@ -201,7 +201,7 @@ const open = run(async (id, rode) => {
   if (id === 'plaza') { $('left').textContent = '불러오는 중입니다.'; $('people').replaceChildren(); drawPodium(); await drawPlaza(true); }
   if (id === 'me') drawSelf();
   if (id === 'earth') drawEarth();
-  if (id === 'game') { fx.load(); cover(); game.ready(); }
+  if (id === 'game') { fx.load(); board(false); cover(); game.ready(); }
   if (id === 'rank') { fillKeys(); await loadMine(); await drawRank(); }
   if (id === 'photo') { shot = 0; drawShot(); }
   if (id === 'admin') { drawMedia(); await drawAdmin(); }
@@ -225,9 +225,28 @@ const cover = r => {
   $('gcover').hidden = false; $('gtitle').textContent = !r ? '안전거리 유지 게임' : r.over === 'crash' ? '사고가 났어요' : '야!! 천천히 가!';
   $('gtext').textContent = r ? r.why : '앞 라이더와 최소 1m를 지키며 따라가세요. 앞 라이더의 말을 잘 듣고, 위험해 보이면 미리 더 벌리세요. 도로의 초록색 안에 내 앞바퀴를 두면 됩니다.';
   $('gscore').textContent = r ? `${r.points.toLocaleString('ko-KR')}점, ${Math.floor(r.seconds)}초 버팀. ${record ? '새 최고 기록입니다!' : `내 최고 기록 ${top.toLocaleString('ko-KR')}점`}` : top ? `내 최고 기록 ${top.toLocaleString('ko-KR')}점` : '';
-  $('gstart').textContent = r ? '다시 하기' : '시작';
+  $('gstart').textContent = r ? '다시 하기' : '시작'; $('gplace').textContent = '';
 };
-const game = createGame({ canvas: $('ride'), now: $('glead'), gapText: $('ggap'), time: $('gtime'), say: $('gsay'), warn: $('gwarn'), gas: $('ggas'), brake: $('gbrake'), look: () => lookOf(byMe()), sound: fx.play, hush: fx.hush, onEnd: cover });
+// 월간랭킹: 이번 달 최고 점수만 겨룬다. 매월 1일 0시(한국 시간)에 새로 시작
+const board = on => { $('monthly').hidden = !on; $('gplay').hidden = on; };
+const ended = async r => {
+  cover(r); const who = me?.id, text = $('gscore').textContent;
+  try { await api.saveGame(r.points, r.seconds); const mine = (await api.gameRanking()).find(g => g.mine); if (who === me?.id && text === $('gscore').textContent && mine) $('gplace').textContent = `월간랭킹 ${mine.place}위`; }
+  catch { if (text === $('gscore').textContent) $('gplace').textContent = '월간랭킹에 올리지 못했습니다.'; } // 랭킹에 못 올려도 게임은 할 수 있다
+};
+const drawMonthly = async () => {
+  const month = +kst().toISOString().slice(5, 7); board(true); $('panel').scrollTop = 0;
+  $('mtitle').textContent = `${month}월 월간랭킹`; $('mnote').textContent = `이번 달에 낸 가장 높은 점수로 겨룹니다. ${month % 12 + 1}월 1일이 되면 모두 0점에서 새로 시작합니다.`; $('mstate').textContent = '불러오는 중입니다.'; $('mlist').replaceChildren();
+  let list; try { list = await api.gameRanking(); } catch { $('mstate').textContent = '월간랭킹을 불러오지 못했습니다. 잠시 뒤 다시 열어 주세요.'; return; }
+  $('mstate').textContent = list.length ? '' : '아직 이번 달 점수가 없습니다. 첫 번째 주인공이 되어 보세요!';
+  $('mlist').replaceChildren(...list.map(g => {
+    const li = document.createElement('li'), n = document.createElement('b'), face = document.createElement('canvas'), who = document.createElement('span'), p = document.createElement('strong');
+    n.textContent = g.place; if (g.place < 4) n.className = `top${g.place}`; n.setAttribute('aria-label', `${g.place}위`); portrait(face, lookOf(byName(g.nickname)), 'side', 44, 44); who.textContent = g.mine ? `${g.nickname} (나)` : g.nickname; p.textContent = `${g.points.toLocaleString('ko-KR')}점`;
+    if (g.mine) li.className = 'me'; li.append(n, face, who, p); return li;
+  }));
+};
+$('gboard').onclick = run(drawMonthly); $('mback').onclick = () => { board(false); $('gboard').focus(); };
+const game = createGame({ canvas: $('ride'), now: $('glead'), gapText: $('ggap'), time: $('gtime'), say: $('gsay'), warn: $('gwarn'), gas: $('ggas'), brake: $('gbrake'), look: () => lookOf(byMe()), sound: fx.play, hush: fx.hush, onEnd: ended });
 $('gstart').onclick = () => { $('gcover').hidden = true; $('gstart').blur(); fx.unlock(); game.start(); };
 const showFx = () => { $('gsound').textContent = fx.effects() ? '효과음 끄기' : '효과음 켜기'; $('gsound').setAttribute('aria-pressed', fx.effects()); };
 $('gsound').onclick = () => { fx.effects(!fx.effects()); fx.unlock(); showFx(); $('gsound').blur(); }; showFx();
