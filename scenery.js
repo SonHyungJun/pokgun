@@ -159,8 +159,9 @@ const drawTree = (c, kind) => {
     c.restore();
   }
 };
-const sprite = kind => { let s = sprites.get(kind); if (!s) { s = document.createElement('canvas'); s.width = s.height = SIZE * FINE; const c = s.getContext('2d'); c.scale(FINE, FINE); c.translate(SIZE / 2, FOOT); drawTree(c, kind); sprites.set(kind, s); } return s; };
-export const tree = (c, { x, y, s, k, v }) => { const kind = (k ? 0 : 3) + (v ?? Math.floor(s * 997)) % 3; c.drawImage(sprite(kind), x - SIZE / 2 * s, y - FOOT * s, SIZE * s, SIZE * s); };
+const sprite = (kind, fine) => { const key = `${kind}/${fine}`; let s = sprites.get(key); if (!s) { s = document.createElement('canvas'); s.width = s.height = SIZE * fine; const c = s.getContext('2d'); c.scale(fine, fine); c.translate(SIZE / 2, FOOT); drawTree(c, kind); sprites.set(key, s); } return s; };
+// fine: 그림의 배율. 매번 움직이는 나무는 화면 크기에 맞는 작은 그림을 써서 가볍게 그린다
+export const tree = (c, { x, y, s, k, v, fine = FINE }) => { const kind = (k ? 0 : 3) + (v ?? Math.floor(s * 997)) % 3; c.drawImage(sprite(kind, fine), x - SIZE / 2 * s, y - FOOT * s, SIZE * s, SIZE * s); };
 
 // 길, 강, 건물, 챔피언 자리를 피해 숲처럼 모아 심는다
 export const plant = pts => {
