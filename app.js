@@ -1,12 +1,12 @@
-import { connect, demo } from './backend.js?v=12';
-import { kst, weekStart, addDays, thursday, rank, parseCapture, nicknameOk, HEART_START, HEART_LIMIT, ITEMS, JERSEYS, STOPS, LAP, laps, nextStop } from './core.js?v=12';
-import { recordsToExcel } from './excel.js?v=12';
-import { start, stop, playing, setTrack } from './music.js?v=12';
-import { createVillage, portrait } from './village.js?v=12';
-import { globe, place } from './earth.js?v=12';
-import { createGame } from './game.js?v=12';
-import * as fx from './sound.js?v=12';
-import { SPOTS } from './map.js?v=12';
+import { connect, demo } from './backend.js?v=13';
+import { kst, weekStart, addDays, thursday, rank, parseCapture, nicknameOk, HEART_START, HEART_LIMIT, ITEMS, JERSEYS, STOPS, LAP, laps, nextStop } from './core.js?v=13';
+import { recordsToExcel } from './excel.js?v=13';
+import { start, stop, playing, setTrack } from './music.js?v=13';
+import { createVillage, portrait } from './village.js?v=13';
+import { globe, place } from './earth.js?v=13';
+import { createGame } from './game.js?v=13';
+import * as fx from './sound.js?v=13';
+import { SPOTS } from './map.js?v=13';
 
 const $ = id => document.getElementById(id);
 const km = v => `${(Math.round(v * 100) / 100).toLocaleString('ko-KR')}km`;
@@ -445,7 +445,11 @@ for (const p of document.querySelectorAll('.demo')) p.hidden = !demo;
 fillKeys();
 $('aweek').replaceChildren(...Array.from({ length: 8 }, (_, i) => { const w = addDays(weekStart(), -7 * i); return new Option(span(w), w); }));
 
-// 시작 화면을 2초 보여주는 동안 로그인 상태를 확인한다. 누르면 기다리지 않고 넘어간다
-const wait = new Promise(done => { setTimeout(done, 2000); $('splash').onclick = done; });
+// 포스터가 뜬 뒤 3초 보여주고(늦게 떠도 6초까지만) 로그인 화면이나 마을로 넘어간다. 누르면 바로 넘어간다
+const wait = new Promise(done => {
+  const hold = () => setTimeout(done, 3000);
+  $('splash').firstElementChild.decode().then(hold, hold);
+  setTimeout(done, 6000); $('splash').onclick = done;
+});
 const boot = run(async () => { api = await connect(); await refresh(); })();
 Promise.all([wait, boot]).then(() => { ready = true; show(); cheer(); $('splash').classList.add('gone'); setTimeout(() => $('splash').remove(), 700); });
