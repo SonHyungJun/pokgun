@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { weekStart, range, score, certPoint, rank, parseCapture, thursday, levelOf, lookFor, laps, nextStop, STOPS, LAP } from '../core.js';
+import { weekStart, range, score, certPoint, rank, parseCapture, thursday, levelOf, lookFor, ITEMS, laps, nextStop, STOPS, LAP } from '../core.js';
 
 test('한국 시간 월요일 0시에 주가 바뀜', () => {
   assert.equal(weekStart(new Date('2027-01-03T14:59:59Z')), '2026-12-28'); // 일 23:59
@@ -35,7 +35,9 @@ test('실제 스트라바 화면(영문)의 인식 글자', () => {
 
 test('레벨은 100점마다 하나, 잠긴 꾸미기는 벗김', () => {
   assert.deepEqual([0, 99, 99.9, 100, 3000, 10000].map(levelOf), [0, 0, 0, 1, 30, 100]);
-  assert.deepEqual(lookFor({ bike: 'gold', helmet: 'red', flag: true, wheel: true, cape: true }, 20), { bike: 'white', helmet: 'red', flag: true, wheel: false, cape: false });
+  assert.deepEqual(lookFor({ bike: 'gold', helmet: 'orange', flag: true, wheel: true, cape: true }, 20), { bike: 'black', helmet: 'orange', flag: true, wheel: false, cape: false });
+  assert.deepEqual(ITEMS.bike.map(i => i.slice(0, 2)), [['black', 0], ['red', 10], ['orange', 20], ['yellow', 30], ['mint', 40], ['white', 50], ['gold', 60]]);
+  assert.deepEqual(ITEMS.helmet.map(i => i[1]), ITEMS.bike.map(i => i[1]));
   assert.equal(lookFor(undefined, 100).cape, false);
 });
 test('지구종주 바퀴 수와 다음 도시', () => {

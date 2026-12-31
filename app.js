@@ -1,10 +1,10 @@
-import { connect, demo } from './backend.js?v=7';
-import { kst, weekStart, addDays, thursday, rank, parseCapture, nicknameOk, HEART_START, HEART_LIMIT, ITEMS, JERSEYS, STOPS, LAP, laps, nextStop } from './core.js?v=7';
-import { recordsToExcel } from './excel.js?v=7';
-import { start, stop, playing, setTrack } from './music.js?v=7';
-import { createVillage, portrait } from './village.js?v=7';
-import { globe, place } from './earth.js?v=7';
-import { SPOTS } from './map.js?v=7';
+import { connect, demo } from './backend.js?v=9';
+import { kst, weekStart, addDays, thursday, rank, parseCapture, nicknameOk, HEART_START, HEART_LIMIT, ITEMS, JERSEYS, STOPS, LAP, laps, nextStop } from './core.js?v=9';
+import { recordsToExcel } from './excel.js?v=9';
+import { start, stop, playing, setTrack } from './music.js?v=9';
+import { createVillage, portrait } from './village.js?v=9';
+import { globe, place } from './earth.js?v=9';
+import { SPOTS } from './map.js?v=9';
 
 const $ = id => document.getElementById(id);
 const km = v => `${(Math.round(v * 100) / 100).toLocaleString('ko-KR')}km`;
@@ -143,12 +143,14 @@ const drawSelf = () => {
   const r = byMe(); if (!r) { $('selftext').textContent = '레벨을 불러오지 못했습니다. 잠시 뒤 다시 열어 주세요.'; $('closet').replaceChildren(); return; }
   portrait($('selfback'), lookOf(r), 'up', 130, 150); portrait($('selfside'), lookOf(r), 'side', 150, 150);
   $('selftext').textContent = `레벨 ${r.level}, 지금까지 모은 점수 ${r.points.toLocaleString('ko-KR')}점` + (r.jerseys.length ? `. 이번 주 ${r.jerseys.map(j => JERSEYS[j]).join(', ')}의 주인공입니다!` : '');
+  const all = Object.values(ITEMS).flat(), goal = Math.min(...all.map(i => i[1]).filter(n => n > r.level)); // 다음에 열리는 레벨
+  $('nextitem').textContent = goal < Infinity ? `레벨 ${goal}이 되면 ${all.filter(i => i[1] === goal).map(i => i[2]).join(', ')} 꾸미기가 열립니다. 앞으로 ${(Math.round((goal * 100 - r.points) * 10) / 10).toLocaleString('ko-KR')}점 남았습니다.` : '모든 꾸미기를 열었습니다. 대단합니다!';
   const names = { bike: '자전거', helmet: '헬멧', flag: '깃발', wheel: '바퀴', cape: '망토' };
   $('closet').replaceChildren(...Object.entries(ITEMS).map(([k, list]) => {
     const f = document.createElement('div'), h = document.createElement('h3'); h.textContent = names[k]; f.className = 'row'; f.setAttribute('role', 'group'); f.setAttribute('aria-label', names[k]);
     f.append(h, ...list.map(([v, need, name]) => {
       const b = document.createElement('button'), locked = r.level < need; b.type = 'button'; b.className = 'ghost'; b.disabled = locked; b.dataset.item = `${k}-${v}`;
-      b.textContent = locked ? `${name} (레벨 ${need})` : name; b.setAttribute('aria-pressed', r.look[k] === v);
+      b.textContent = name; if (need) { const s = document.createElement('small'); s.textContent = locked ? `레벨 ${need}에 열림` : `레벨 ${need}`; b.append(s); } b.setAttribute('aria-pressed', r.look[k] === v);
       b.onclick = run(async () => { for (const x of $('closet').querySelectorAll('button')) x.disabled = true; try { await api.setLook({ ...r.look, [k]: v }); r.look = { ...r.look, [k]: v }; } finally { drawStat(); drawSelf(); } $('closet').querySelector(`[data-item="${k}-${v}"]`).focus(); });
       return b;
     })); return f;

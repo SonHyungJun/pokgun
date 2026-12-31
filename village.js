@@ -1,6 +1,6 @@
 // 포스터풍 자전거 마을을 캔버스에 그리고, 라이더를 움직인다
-import { W, H, START, BUILDINGS, BOARD, EARTH, SPOTS, STAND, river, roadFor, buildingsFor, walkable, route, length, speedFor, dist, nearest } from './map.js?v=7';
-import { globe, place } from './earth.js?v=7';
+import { W, H, START, BUILDINGS, BOARD, EARTH, SPOTS, STAND, river, roadFor, buildingsFor, walkable, route, length, speedFor, dist, nearest } from './map.js?v=9';
+import { globe, place } from './earth.js?v=9';
 
 const C = { ink: '#1b2b38', cream: '#f8e3b8', gold: '#fdd017', teal: '#1f5f73', red: '#c8452f', wood: '#8a5a35' };
 const TAU = Math.PI * 2;
@@ -118,15 +118,16 @@ const monument = (c, at, text) => {
 
 // ── 라이더. dir: side(오른쪽) / up / down, a: 바퀴와 페달 각도, look: 레벨, 저지, 꾸미기 ──
 const SUIT = { none: ['#2f7fc0', '#205f94', '#fff'], yellow: [C.gold, '#d9a900', C.ink], polka: ['#fdfdf8', '#ddd5c6', C.ink], pink: ['#f08cb4', '#cf6490', C.ink] };
-const BIKE = { white: '#fdfdf8', red: '#e0432e', blue: '#3b8fe0', mint: '#5fd0b0', gold: '#ffd23c' }, HELMET = { white: '#fdfdf8', red: '#e0432e', blue: '#3b8fe0', black: '#2a3138' };
+const COLOR = { black: '#39434b', red: '#e0432e', orange: '#f5861f', yellow: '#f7df1e', mint: '#5fd0b0', white: '#fdfdf8', gold: '#e0a100' };
 const RAINBOW = ['#e0432e', '#fdd017', '#3fb36b', '#3b8fe0', '#a25bd0', '#f08cb4'];
 const number = (c, n, x, y, size, ink, flip) => { // 등번호. 왼쪽을 볼 때도 글자는 뒤집히지 않게
   if (n == null) return; c.save(); c.translate(x, y); if (flip) c.scale(-1, 1); c.font = `900 ${size}px "Arial Black",Arial,sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle';
   c.lineWidth = size / 5; c.strokeStyle = ink === '#fff' ? '#14405f' : '#fff'; c.strokeText(n, 0, 0); c.fillStyle = ink; c.fillText(n, 0, 0); c.restore();
 };
+const glint = (c, x, y) => poly(c, '#fffbe0', x,y - 5, x + 1.2,y - 1.2, x + 5,y, x + 1.2,y + 1.2, x,y + 5, x - 1.2,y + 1.2, x - 5,y, x - 1.2,y - 1.2); // 황금 장비의 반짝임
 const pennant = (c, x, y, a) => { line(c, '#e8e2d0', 1.4, x, y, x, y - 48); const w = Math.sin(a * 1.7) * 2; c.fillStyle = C.red; c.beginPath(); c.moveTo(x, y - 48); c.quadraticCurveTo(x - 9, y - 51 + w, x - 19, y - 43 + w); c.quadraticCurveTo(x - 9, y - 40 - w, x, y - 36); c.fill(); };
 export const rider = (c, dir, flip, a, look = {}) => {
-  const [suit, dark, ink] = SUIT[look.jersey] || SUIT.none, frame = BIKE[look.bike] || BIKE.white, hat = HELMET[look.helmet] || HELMET.white, n = look.level, digits = String(n ?? '').length;
+  const [suit, dark, ink] = SUIT[look.jersey] || SUIT.none, frame = COLOR[look.bike] || COLOR.black, hat = COLOR[look.helmet] || COLOR.black, n = look.level, digits = String(n ?? '').length;
   const spots = list => { if (look.jersey === 'polka') for (const [x, y, r] of list) oval(c, '#d8392b', x, y, r); };
   c.save(); c.lineCap = c.lineJoin = 'round'; oval(c, '#0b221855', 2, 1, dir === 'side' ? 27 : 13, 5); if (flip) c.scale(-1, 1);
   if (dir === 'side') {
@@ -134,12 +135,12 @@ export const rider = (c, dir, flip, a, look = {}) => {
     const leg = (p, skin) => { const fx = Math.cos(p) * 5, fy = -9 + Math.sin(p) * 5, kx = (fx - 7) / 2 + 7, ky = (fy - 27) / 2 - 1; line(c, skin, 4.6, -7, -27, kx, ky, fx, fy); line(c, '#fff', 3.4, fx - 1, fy + 1, fx + 4, fy + 1); };
     if (look.flag) pennant(c, -18, -12, a);
     leg(a + Math.PI, '#94583a'); wheel(-16); wheel(16);
-    line(c, frame, 2.8, -16,-10, -7,-23, 11,-24, 0,-10, -16,-10); line(c, frame, 2.8, 0,-10, -7,-23); line(c, frame, 2.8, 16,-10, 11,-27); line(c, C.ink, 2.6, 11,-28, 16,-28, 17,-24); line(c, C.ink, 3, -11,-25, -4,-25);
+    line(c, frame, 2.8, -16,-10, -7,-23, 11,-24, 0,-10, -16,-10); line(c, frame, 2.8, 0,-10, -7,-23); line(c, frame, 2.8, 16,-10, 11,-27); if (frame === COLOR.gold) { line(c, '#fff2a8', 1, -15.4,-10.6, -7,-22.6, 11,-23.6, .4,-10.6); glint(c, -9, -19); } line(c, C.ink, 2.6, 11,-28, 16,-28, 17,-24); line(c, C.ink, 3, -11,-25, -4,-25);
     leg(a, '#b06d48'); line(c, dark, 6.5, -7, -27, -2, -23);
     if (look.cape) { const w = Math.sin(a * .8) * 2.5; c.fillStyle = '#6a2f94'; c.beginPath(); c.moveTo(5, -47); c.quadraticCurveTo(-14, -47, -33, -37 + w); c.lineTo(-30, -23 - w); c.quadraticCurveTo(-16, -28, -5, -27); c.fill(); line(c, C.gold, 1.8, -33, -37 + w, -30, -23 - w); }
     c.strokeStyle = suit; c.lineWidth = 13; c.beginPath(); c.moveTo(-5, -31); c.quadraticCurveTo(-2, -40, 6, -41); c.stroke(); spots([[-8,-29,1.7],[-7,-38,1.8],[1,-45,1.8],[8,-39,1.7],[1,-29,1.6]]); line(c, '#b06d48', 3.6, 7,-39, 10,-32, 15,-29); line(c, dark, 5, 7,-40, 10,-35);
     number(c, n, -1.5, -36.5, digits > 2 ? 7 : digits > 1 ? 9 : 10.5, ink, flip);
-    oval(c, '#c9835a', 12, -48, 5.4); c.fillStyle = hat; c.beginPath(); c.ellipse(11, -50.5, 8, 6, .15, Math.PI, TAU); c.fill(); line(c, C.ink, 1.3, 6,-53, 14,-54); line(c, C.ink, 2, 13,-48, 17,-48);
+    oval(c, '#c9835a', 12, -48, 5.4); c.fillStyle = hat; c.beginPath(); c.ellipse(11, -50.5, 8, 6, .15, Math.PI, TAU); c.fill(); if (hat === COLOR.gold) glint(c, 7, -55); line(c, C.ink, 1.3, 6,-53, 14,-54); line(c, C.ink, 2, 13,-48, 17,-48);
   } else {
     const up = dir === 'up', s = Math.sin(a) * 3.5;
     if (look.flag) pennant(c, up ? 8 : -8, -14, a);
@@ -151,7 +152,7 @@ export const rider = (c, dir, flip, a, look = {}) => {
       if (look.cape) { const w = Math.sin(a * .8) * 1.5; poly(c, '#6a2f94', -10,-44, 10,-44, 15 + w,-15, 5,-17, -5 + w,-15, -15 + w,-17); line(c, C.gold, 1.8, -15 + w,-17, -5 + w,-15, 5,-17, 15 + w,-15); }
       number(c, n, 0, -32.5, digits > 2 ? 10 : digits > 1 ? 13 : 15, look.cape ? '#fff' : ink, false);
     }
-    oval(c, '#c9835a', 0, -49, 5.6); c.fillStyle = hat; c.beginPath(); c.ellipse(0, up ? -49 : -51, 7.2, up ? 7 : 6, 0, up ? 0 : Math.PI, TAU); c.fill(); for (const x of [-3.2, 0, 3.2]) line(c, look.helmet === 'black' ? '#8a97a0' : C.ink, 1.1, x, x ? -54 : -55, x, up ? -44.5 : -52);
+    oval(c, '#c9835a', 0, -49, 5.6); c.fillStyle = hat; c.beginPath(); c.ellipse(0, up ? -49 : -51, 7.2, up ? 7 : 6, 0, up ? 0 : Math.PI, TAU); c.fill(); if (hat === COLOR.gold) glint(c, -5, -54); for (const x of [-3.2, 0, 3.2]) line(c, hat === COLOR.black ? '#8a97a0' : C.ink, 1.1, x, x ? -54 : -55, x, up ? -44.5 : -52);
     if (!up) { line(c, C.ink, 2.6, -4,-48.5, 4,-48.5); line(c, '#8a4d33', 1.2, -1.5,-45.5, 1.5,-45.5); }
   }
   c.restore();
