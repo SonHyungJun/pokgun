@@ -1,5 +1,5 @@
 import { SUPABASE_URL, SUPABASE_KEY, EMAIL_DOMAIN } from './config.js';
-import { weekStart, range, thursday, emailFor } from './core.js';
+import { weekStart, range, thursday, emailFor, certPoint, HEART_START, HEART_LIMIT } from './core.js?v=5';
 
 export const demo = !SUPABASE_URL || !SUPABASE_KEY;
 
@@ -7,6 +7,7 @@ export const demo = !SUPABASE_URL || !SUPABASE_KEY;
 function demoBackend() {
   const load = () => JSON.parse(localStorage.getItem('pokgun-demo') || '{"users":[],"records":[],"me":null}');
   const save = d => localStorage.setItem('pokgun-demo', JSON.stringify(d));
+  const likes = d => (d.likes || []).filter(l => d.records.some(r => r.userId === l.to && r.week === l.week)); // 기록이 지워지면 하트도 사라짐
   const find = (d, n) => d.users.find(u => u.nickname.toLowerCase() === n.toLowerCase());
   return {
     async me() { const d = load(); const u = d.users.find(u => u.id === d.me); return u ? { id: u.id, nickname: u.nickname, isAdmin: u.isAdmin } : null; },
@@ -30,19 +31,32 @@ function demoBackend() {
       save(d);
     },
     async ranking(kind, key) {
-      const d = load(), [from, to] = range(kind, key), out = new Map();
-      for (const r of d.records) {
-        const t = thursday(r.week);
-        if (t < from || t >= to) continue;
-        const o = out.get(r.userId) || { nickname: d.users.find(u => u.id === r.userId).nickname, count: 0, km: 0, m: 0 };
-        o.count++; o.km += r.km; o.m += r.m; out.set(r.userId, o);
+      const d = load(), [from, to] = range(kind, key), out = new Map(), inside = w => thursday(w) >= from && thursday(w) < to;
+      const of = id => { if (!out.has(id)) out.set(id, { nickname: d.users.find(u => u.id === id).nickname, count: 0, km: 0, m: 0, cert: 0, hearts: 0 }); return out.get(id); };
+      for (const r of d.records) if (inside(r.week)) { const o = of(r.userId); o.count++; o.cert += certPoint(r.week); o.km += r.km; o.m += r.m; }
+      for (const l of likes(d)) if (inside(l.week) && l.week >= HEART_START) { of(l.from).hearts++; of(l.to).hearts++; }
+      return [...out.values()];
+    },
+    async plaza() {
+      const d = load(), week = weekStart(), L = likes(d).filter(l => l.week === week);
+      return d.records.filter(r => r.week === week).map(r => ({ userId: r.userId, nickname: d.users.find(u => u.id === r.userId).nickname, km: r.km, m: r.m, hearts: L.filter(l => l.to === r.userId).length, liked: L.some(l => l.to === r.userId && l.from === d.me) }));
+    },
+    async like(to, on) {
+      const d = load(), week = weekStart(), rest = likes(d).filter(l => !(l.from === d.me && l.to === to && l.week === week));
+      if (on && rest.filter(l => l.from === d.me && l.week === week).length >= HEART_LIMIT) throw new Error(`하트는 일주일에 ${HEART_LIMIT}개까지 줄 수 있습니다`);
+      d.likes = on ? [...rest, { from: d.me, to, week }] : rest; save(d);
+    },
+    async adminHearts() {
+      const d = load(), out = new Map();
+      for (const l of likes(d)) for (const [id, k] of [[l.from, 'given'], [l.to, 'received']]) {
+        const key = `${id} ${l.week}`; if (!out.has(key)) out.set(key, { userId: id, nickname: d.users.find(u => u.id === id).nickname, week: l.week, given: 0, received: 0 }); out.get(key)[k]++;
       }
       return [...out.values()];
     },
     async adminRecords(week) { const d = load(); return d.records.filter(r => r.week === week).map(r => ({ ...r, nickname: d.users.find(u => u.id === r.userId).nickname })); },
     async adminDelete(userId, week) { const d = load(); d.records = d.records.filter(r => !(r.userId === userId && r.week === week)); save(d); },
     async adminAll() { const d = load(); return d.records.map(r => ({ ...r, nickname: d.users.find(u => u.id === r.userId).nickname })); },
-    async adminClear() { const d = load(), n = d.records.length; d.records = []; save(d); return n; },
+    async adminClear() { const d = load(), n = d.records.length; d.records = []; d.likes = []; save(d); return n; },
     async adminReset(nickname, password) { const d = load(), u = find(d, nickname); if (!u) throw new Error('없는 아이디입니다.'); u.password = password; save(d); },
     async captureUrl() { return null; },
   };
@@ -87,7 +101,17 @@ async function supabaseBackend() {
     },
     async ranking(kind, key) {
       const [from, to] = range(kind, key);
-      return ok(await db.rpc('ranking', { p_from: from, p_to: to })).map(r => ({ nickname: r.nickname, count: Number(r.uploads), km: Number(r.km), m: Number(r.elevation) }));
+      return ok(await db.rpc('rankings', { p_from: from, p_to: to })).map(r => ({ nickname: r.nickname, count: Number(r.uploads), km: Number(r.km), m: Number(r.elevation), cert: Number(r.cert), hearts: Number(r.hearts) }));
+    },
+    async plaza() { return ok(await db.rpc('plaza')).map(r => ({ userId: r.user_id, nickname: r.nickname, km: Number(r.km), m: r.elevation, hearts: Number(r.hearts), liked: r.liked })); },
+    async like(to, on) { ok(await db.rpc('set_like', { p_receiver: to, p_on: on })); },
+    async adminHearts() {
+      const out = [];
+      for (;;) {
+        const page = ok(await db.rpc('admin_hearts').order('week_start').order('user_id').range(out.length, out.length + 999));
+        if (!page.length) return out;
+        out.push(...page.map(r => ({ userId: r.user_id, nickname: r.nickname, week: r.week_start, given: Number(r.given), received: Number(r.received) })));
+      }
     },
     async adminRecords(week) { return ok(await db.from('records').select('*,profiles(nickname)').eq('week_start', week)).map(row); },
     async adminDelete(userId, week) {

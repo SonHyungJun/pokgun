@@ -11,6 +11,13 @@ test('엑셀 파일에 기록과 회원별 합계가 들어간다', async () => 
   ]).text();
   assert.ok(text.startsWith('PK'));
   assert.ok(text.includes('name="전체 기록"') && text.includes('name="회원별 합계"'));
-  assert.ok(text.includes('<c r="F4" s="0"><v>250</v></c>') || text.includes('<c r="F3" s="0"><v>250</v></c>')); // 100 + 100km + 1000m/20
+  assert.ok(text.includes('<v>250</v>')); // 100 + 100km + 1000m/20
   assert.ok(text.includes('<v>100.1</v>') && text.includes('<v>350.1</v>'));
+});
+
+test('새 점수: 인증 30점과 하트, 하트만 준 회원도 합계에 나온다', async () => {
+  const text = await recordsToExcel([{ userId: 'a', nickname: '업힐왕', week: '2027-01-04', km: 51.77, m: 565, uploadedAt: '2027-01-05T00:00:00Z' }],
+    [{ userId: 'a', nickname: '업힐왕', week: '2027-01-04', given: 10, received: 12 }, { userId: 'b', nickname: '응원단', week: '2027-01-04', given: 3, received: 0 }, { userId: 'b', nickname: '응원단', week: '2026-12-28', given: 5, received: 0 }]).text();
+  assert.equal(text.match(/<v>132<\/v>/g).length, 2); // 기록 시트와 합계 시트
+  assert.match(text, /응원단.*?<v>0<\/v>.*?<v>3<\/v><\/c><c [^>]*><v>3<\/v>/); // 1월 4일 전 하트 5개는 점수에 없음
 });

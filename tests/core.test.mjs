@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { weekStart, range, score, rank, parseCapture, thursday } from '../core.js';
+import { weekStart, range, score, certPoint, rank, parseCapture, thursday } from '../core.js';
 
 test('한국 시간 월요일 0시에 주가 바뀜', () => {
   assert.equal(weekStart(new Date('2027-01-03T14:59:59Z')), '2026-12-28'); // 일 23:59
@@ -12,9 +12,11 @@ test('걸친 주는 목요일 기준', () => {
   assert.deepEqual(range('year', '2026'), ['2026-01-01', '2027-01-01']);
 });
 test('점수와 공동 순위', () => {
-  assert.equal(score(1, 100, 1000), 250);
-  assert.equal(score(1, 0, 0), 100);
-  const r = rank([{ nickname: 'b', count: 1, km: 0, m: 0 }, { nickname: 'a', count: 1, km: 0, m: 0 }, { nickname: 'c', count: 2, km: 0, m: 0 }, { nickname: 'd', count: 0, km: 1, m: 0 }]);
+  assert.equal(certPoint('2026-12-28'), 100);
+  assert.equal(certPoint('2027-01-04'), 30);
+  assert.equal(score({ cert: 100, km: 100, m: 1000 }), 250);
+  assert.equal(score({ cert: 30, km: 51.77, m: 565, hearts: 22 }), 132);
+  const r = rank([{ nickname: 'b', cert: 30, km: 0, m: 0 }, { nickname: 'a', cert: 30, km: 0, m: 0 }, { nickname: 'c', cert: 60, km: 0, m: 0 }, { nickname: 'd', cert: 0, km: 1, m: 0 }]);
   assert.deepEqual(r.map(x => [x.nickname, x.place]), [['c', 1], ['a', 2], ['b', 2], ['d', 4]]);
 });
 test('캡처 글자 해석', () => {
