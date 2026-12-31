@@ -1,6 +1,7 @@
 // 안전거리 유지 게임의 배경. 겹마다 이어 붙일 수 있는 긴 그림을 한 번만 그려 두고, 가까울수록 빠르게 흘려보낸다
 // 모든 그림의 y는 도로 가운데 선(0)이 기준이고 위쪽이 음수다
-import { rnd, mix, poly, oval, dab, cloud, peak, mist, tuft, stone, tree, PUFF, PUFF2 } from './scenery.js?v=15';
+import { rnd, mix, poly, oval, dab, cloud, peak, mist, tuft, stone, tree, PUFF, PUFF2 } from './scenery.js?v=16';
+import { wings } from './life.js?v=16';
 
 const TAU = Math.PI * 2, SHADE = '#0f3a3f', INK = '#1b2b38', CREAM = '#f8e3b8';
 const box = (c, fill, x, y, w, h, r = 0) => { c.fillStyle = fill; c.beginPath(); c.roundRect(x, y, w, h, r); c.fill(); };
@@ -78,10 +79,11 @@ export const createCourse = () => {
     mood, reset() { for (const k in mood) mood[k] = 0; },
     warm() { for (const id in LAYER) layer(id); }, // 달리는 중에 멈칫하지 않게 미리 그려 둔다
     update(event, dt) { for (const k in mood) mood[k] += ((event?.id === k && (k !== 'tunnel' || event.acted) ? 1 : 0) - mood[k]) * Math.min(1, dt * 2.6); },
-    sky(g, { vw, vh, floor, road, t }) { // 기울어지지 않는 하늘
+    sky(g, { vw, vh, floor, road, t, still }) { // 기울어지지 않는 하늘
       g.drawImage(sky('day'), 0, 0, vw, floor + 4); for (const k of ['rain', 'corner', 'hill', 'light']) if (mood[k] > .02) { g.globalAlpha = mood[k]; g.drawImage(sky(k), 0, 0, vw, floor + 4); } g.globalAlpha = 1; g.fillStyle = '#66813e'; g.fillRect(0, floor, vw, vh - floor);
       if (mood.corner > .02) { g.globalAlpha = mood.corner; oval(g, '#ffe9b0', vw * .84, floor - 62, 15); g.globalAlpha = mood.corner * .3; oval(g, '#ffd590', vw * .84, floor - 62, 27); g.globalAlpha = 1; }
       const y = Math.min(floor - 32, 128); roll(g, 'clouds', y, vw, road * .015 + t * 1.6, 1 - mood.rain); roll(g, 'gloom', Math.min(floor - 6, 142), vw, road * .03 + t * 5, mood.rain);
+      const clear = 1 - Math.max(mood.rain, mood.tunnel); if (!still && clear > .05) { const X = vw + 40 - (t * 13 + road * .02) % (vw + 320), Y = Math.max(16, floor - 104) + Math.sin(t * .5) * 6; g.globalAlpha = clear * .8; g.strokeStyle = INK; g.lineWidth = 1; g.lineCap = 'round'; g.beginPath(); for (let i = 0; i < 4; i++) wings(g, X + i * 13, Y + (i % 2 ? 7 : 0) + i * 2, .55, t * 8 + i); g.stroke(); g.globalAlpha = 1; }
     },
     back(g, { vw, vh, floor, road, t, wood }) { // 먼 산, 언덕, 숲, 풀밭, 길
       roll(g, 'far', floor - 12, vw, road * .03 + 150); roll(g, 'hills', floor - 12, vw, road * .09); roll(g, 'town', floor - 18, vw, road * .22, mood.light); roll(g, 'forest', floor - 19, vw, road * .24, 1 - mood.light * .85); roll(g, 'field', floor, vw, road * .5);
@@ -98,6 +100,9 @@ export const createCourse = () => {
     front(g, { vw, vh, floor, road, t, still }) { // 라이더 앞을 스치는 것들
       roll(g, 'near', Math.max(vh - 1, floor + 58), vw, road * 1.5, 1 - mood.tunnel);
       if (mood.hill > .05 && !still) { g.globalAlpha = mood.hill * .55; g.fillStyle = '#fff'; g.beginPath(); for (let i = 0; i < 12; i++) { const x = vw + 60 - (t * 520 + i * 97) % (vw + 160); dab(g, x, 14 + i * 53 % (vh - 30), 46, .7, 0); } g.fill(); g.globalAlpha = 1; } // 내리막의 바람 줄기
+    },
+    dust(g, x, floor, road, speed) { // 뒷바퀴 뒤로 흩어지는 먼지. 비가 오면 물보라가 된다
+      const a = Math.min(1, speed / 45) * .5; g.fillStyle = mood.rain > .5 ? '#dbe9ea' : '#e2d3ab'; for (let i = 0; i < 4; i++) { const u = (road / 70 + i / 4) % 1; g.globalAlpha = a * (1 - u); g.beginPath(); g.ellipse(x - 20 - u * 30, floor - 1 - u * 7 - i % 2 * 2, 1.5 + u * 5, 1.2 + u * 3.2, 0, 0, TAU); g.fill(); } g.globalAlpha = 1;
     },
     dark(g, x, y, vw, vh, a) { g.globalAlpha = a; const R = 150; g.drawImage(vignette(), x - R, y - R, R * 2, R * 2); g.fillStyle = 'rgba(12,18,24,.82)'; if (x - R > 0) g.fillRect(0, 0, x - R, vh); if (x + R < vw) g.fillRect(x + R, 0, vw - x - R, vh); if (y - R > 0) g.fillRect(Math.max(0, x - R), 0, Math.min(vw, x + R) - Math.max(0, x - R), y - R); if (y + R < vh) g.fillRect(Math.max(0, x - R), y + R, Math.min(vw, x + R) - Math.max(0, x - R), vh - y - R); g.globalAlpha = 1; },
   };

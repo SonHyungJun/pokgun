@@ -1,7 +1,7 @@
 // 안전거리 유지 게임의 화면과 버튼. 규칙은 ride.js
-import { create, step, warning } from './ride.js?v=15';
-import { rider, poly, box, oval, line, C } from './village.js?v=15';
-import { createCourse, deer, lamp, hole, portal, chevron } from './course.js?v=15';
+import { create, step, warning } from './ride.js?v=16';
+import { rider, poly, box, oval, line, C } from './village.js?v=16';
+import { createCourse, deer, lamp, hole, portal, chevron } from './course.js?v=16';
 
 const TAU = Math.PI * 2, PX = 30, WHEEL = 25.5; // PX: 1m의 그림 크기, WHEEL: 라이더 중심에서 바퀴 끝까지
 const bubble = (c, text, x, y, size) => { c.font = `${size}px "Black Han Sans","Malgun Gothic",sans-serif`; const w = c.measureText(text).width + size; box(c, C.ink, x - w / 2 - 2, y - size * 1.5 - 2, w + 4, size * 1.7 + 4, 10); box(c, '#fff', x - w / 2, y - size * 1.5, w, size * 1.7, 9); poly(c, '#fff', x + 2, y, x + 14, y, x + 10, y + 10); c.fillStyle = '#b3261e'; c.textAlign = 'center'; c.fillText(text, x, y - size * .3); };
@@ -55,6 +55,7 @@ export const createGame = ({ canvas, now, gapText, time, say, warn, gas, brake, 
     if (e?.id === 'light') { g.save(); g.translate(leadX + (e.acted ? 50 - after * 12 : 50 + (e.warn - e.t) * 16), floor - 9); { const q = e.acted ? .8 : .8 - (e.warn - e.t) * .14; g.scale(q, q); } lamp(g, false); g.restore(); }
     if (e?.id === 'corner') for (let i = 0; i < 3; i++) { const x = leadX + 40 + i * 30 + (e.acted ? -after * 22 : (e.warn - e.t) * 55); chevron(g, x, floor); } // 급커브를 알리는 갈매기 표지
     if (e?.id === 'deer' && e.acted && after < 1.8) { g.save(); g.translate(leadX + 62 - after * 8, floor - 16 + after * 26); g.scale(-1, 1); deer(g, t * 17, Math.sin(Math.min(1, after / 1.2) * Math.PI) * 16); g.restore(); }
+    if (!calm.matches && !s.over) { course.dust(g, leadX, floor, road, s.lead); course.dust(g, meX, floor, road + 31, s.me); }
     // 앞 라이더
     const me = look(), signal = !s.over && (e ? (e.id === 'hole' || e.id === 'light' || e.id === 'corner') && e.t > .4 && after < 1 : s.change < 1 && s.next < s.goal);
     g.save(); g.globalAlpha = 1 - dark * .62; g.translate(leadX, floor); if (crash) { g.translate(5, 0); g.rotate(.12); }
