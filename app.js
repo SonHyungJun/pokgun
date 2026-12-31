@@ -425,7 +425,7 @@ $('excel').onclick = run(async () => {
     const [list, hearts] = await Promise.all([api.adminAll(), api.adminHearts()]);
     if (!list.length) { toast('아직 내려받을 기록이 없습니다.'); return; }
     const a = document.createElement('a'), url = URL.createObjectURL(recordsToExcel(list, hearts));
-    a.href = url; a.download = `안장위의제왕_기록_${kst().toISOString().slice(0, 10)}.xlsx`;
+    a.href = url; a.download = `마일리지의제왕_기록_${kst().toISOString().slice(0, 10)}.xlsx`;
     a.click(); setTimeout(() => URL.revokeObjectURL(url), 60000);
     toast(`기록 ${list.length}개를 엑셀로 내려받았습니다.`);
   } finally { $('excel').disabled = false; }
