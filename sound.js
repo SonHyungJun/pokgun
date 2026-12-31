@@ -4,7 +4,7 @@ const files = {}, buffers = {}, live = new Set();
 let ac, on = true;
 try { on = localStorage.getItem(KEY) !== 'off'; } catch { /* 저장이 막힌 브라우저 */ }
 
-export const load = () => { for (const n of NAMES) files[n] ??= fetch(`sounds/${n}.mp3?v=16`).then(r => { if (!r.ok) throw new Error(n); return r.arrayBuffer(); }).catch(() => { delete files[n]; }); };
+export const load = () => { for (const n of NAMES) files[n] ??= fetch(`sounds/${n}.mp3?v=17`).then(r => { if (!r.ok) throw new Error(n); return r.arrayBuffer(); }).catch(() => { delete files[n]; }); };
 export const unlock = () => {
   try {
     ac ??= new (window.AudioContext || window.webkitAudioContext)(); ac.resume().catch(() => {}); load();

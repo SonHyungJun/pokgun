@@ -1,7 +1,7 @@
 // 마을을 살아 있게 하는 움직임: 구름, 새, 물결, 흔들리는 나무, 바퀴 먼지, 날리는 잎
 // 떠다니는 입자는 물결 22, 별빛 7, 잎 9, 먼지 14, 새 7로 모두 합쳐 60개를 넘지 않는다
-import { W, H, river } from './map.js?v=16';
-import { cloud, tree, dab, PUFF, PUFF2 } from './scenery.js?v=16';
+import { W, H, river } from './map.js?v=17';
+import { cloud, tree, dab, PUFF, PUFF2 } from './scenery.js?v=17';
 
 const TAU = Math.PI * 2, SKYLINE = 470; // 이보다 아래를 볼 때는 하늘을 그리지 않는다
 const CLOUDS = [[395, 175, .5, PUFF2, 16], [22, 345, .85, PUFF2, 8], [1160, 335, .9, PUFF2, 8], [215, 285, 1.25, PUFF, 12], [965, 262, 1.45, PUFF, 12]]; // x, y, 크기, 모양, 1초에 흐르는 거리

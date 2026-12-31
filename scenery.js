@@ -1,5 +1,5 @@
 // 마을의 풍경: 포스터처럼 오른쪽 위에서 햇빛이 오고, 그늘과 그림자는 왼쪽 아래로 진다
-import { W, H, START, SPOTS, STAND, BOARD, EARTH, GAME, river, dist, nearest } from './map.js?v=16';
+import { W, H, START, SPOTS, STAND, BOARD, EARTH, GAME, river, dist, nearest } from './map.js?v=17';
 
 const TAU = Math.PI * 2, SHADE = '#0f3a3f'; // SHADE: 검은색 대신 쓰는 짙은 청록 그림자
 export const rnd = seed => () => (seed = seed * 16807 % 2147483647) / 2147483647;
