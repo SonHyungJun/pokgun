@@ -1,7 +1,7 @@
 import { connect, demo } from './backend.js?v=5';
 import { kst, weekStart, addDays, thursday, rank, parseCapture, nicknameOk, HEART_START, HEART_LIMIT } from './core.js?v=5';
 import { recordsToExcel } from './excel.js?v=5';
-import { toggle, setTrack } from './music.js?v=5';
+import { start, stop, playing, setTrack } from './music.js?v=6';
 import { createVillage } from './village.js?v=5';
 import { BUILDINGS, BOARD } from './map.js?v=5';
 
@@ -21,7 +21,19 @@ const empty = (cols, text) => { const r = tr([text]); r.cells[0].colSpan = cols;
 let api, me = null, records = [], image = null, job = 0, capturedWeek = '';
 
 const showMusic = on => { for (const b of document.querySelectorAll('.music')) { b.textContent = on ? '음악 끄기' : '음악 켜기'; b.setAttribute('aria-pressed', on); } };
-for (const b of document.querySelectorAll('.music')) b.onclick = () => showMusic(toggle(() => { showMusic(false); toast('음악을 불러오지 못했습니다. 잠시 뒤 다시 눌러 주세요.'); }));
+// 음악은 켜짐이 기본값. 끄기를 누른 사람만 기억해 두었다가 다음에도 꺼 둔다
+let wantMusic = true, settled = false; // settled: 어떤 곡을 틀지 정해졌는지
+try { wantMusic = localStorage.getItem('pokgun-music') !== 'off'; } catch { /* 저장이 막힌 브라우저 */ }
+const autoMusic = e => { if (e?.target?.closest?.('.music')) return; if (wantMusic && settled && !document.hidden && !playing()) start().catch(() => { wantMusic = false; showMusic(false); }); };
+for (const type of ['pointerup', 'touchend', 'click', 'keydown']) addEventListener(type, autoMusic, true); // 첫 터치에서 소리가 나게
+document.addEventListener('visibilitychange', () => document.hidden ? stop() : autoMusic()); // 다른 앱을 보는 동안은 멈춤
+for (const b of document.querySelectorAll('.music')) b.onclick = () => {
+  wantMusic = !wantMusic; showMusic(wantMusic);
+  try { localStorage.setItem('pokgun-music', wantMusic ? 'on' : 'off'); } catch { /* 저장이 막힌 브라우저 */ }
+  if (!wantMusic) return stop();
+  settled = true; start().catch(() => { wantMusic = false; showMusic(false); toast('음악을 불러오지 못했습니다. 잠시 뒤 다시 눌러 주세요.'); });
+};
+showMusic(wantMusic);
 
 const tab = name => {
   for (const b of document.querySelectorAll('.tabs button')) b.setAttribute('aria-pressed', b.dataset.tab === name);
@@ -138,7 +150,7 @@ let media = [], shot = 0, turn;
 const photos = () => media.filter(m => m.kind === 'photo');
 const picture = url => new Promise(done => { const im = new Image(); im.onload = () => done(im); im.onerror = () => done(null); im.src = url; });
 const useMedia = async () => {
-  setTrack(media.find(m => m.active)?.url || null);
+  setTrack(media.find(m => m.active)?.url || null); settle();
   const mine = media, list = photos().slice(0, 10); // 전광판에는 최근 10장
   const loaded = (await Promise.all(list.map(p => picture(p.url)))).filter(Boolean);
   if (mine !== media) return;
@@ -147,6 +159,7 @@ const useMedia = async () => {
   clearInterval(turn); $('thumb').hidden = !loaded.length;
   if (loaded.length) { step(); if (loaded.length > 1 && !matchMedia('(prefers-reduced-motion:reduce)').matches) turn = setInterval(step, 5000); }
 };
+const settle = () => { settled = true; autoMusic(); };
 const loadMedia = async () => { media = await api.media(); await useMedia(); };
 const drawShot = () => {
   const list = photos(), p = list[shot];
@@ -198,7 +211,7 @@ const refresh = async () => {
   me = await api.me();
   if (me) { await loadMine(); $('hello').textContent = `${me.nickname} 님`; village.setAdmin(me.isAdmin); document.querySelector('[data-open=admin]').hidden = !me.isAdmin; }
   show();
-  if (me) loadMedia().catch(() => {}); // 음악과 사진은 없어도 앱은 쓸 수 있다
+  if (me) loadMedia().catch(() => {}).finally(settle); else settle(); // 음악과 사진은 없어도 앱은 쓸 수 있다
 };
 let ready = false; // 시작 화면이 끝났는지
 const show = () => {

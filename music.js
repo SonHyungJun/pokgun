@@ -14,7 +14,7 @@ const load = async () => {
 };
 const basic = () => {
   ac ??= new (window.AudioContext || window.webkitAudioContext)();
-  ac.resume();
+  ac.resume().then(() => { if (!on) ac.suspend(); }, () => {}); // 켜지는 도중에 끈 경우
   return song ??= load().catch(e => { song = null; throw e; });
 };
 const play = async () => {
@@ -23,15 +23,14 @@ const play = async () => {
   if (!player) { player = new Audio(); player.loop = true; player.volume = VOLUME; }
   if (player.dataset.url !== want) { player.src = want; player.dataset.url = want; }
   try { await player.play(); if (on && track === want) ac?.suspend(); }
-  catch { if (on && track === want) await basic(); } // 고른 곡을 못 틀면 기본곡으로
+  catch (e) { if (e.name === 'NotAllowedError') return; if (on && track === want) await basic(); } // 고른 곡을 못 틀면 기본곡으로
 };
 
-// 켜졌으면 true, 꺼졌으면 false. 음악을 불러오지 못하면 끈 상태로 돌리고 failed()를 부른다
-export const toggle = failed => {
-  on = !on;
-  if (!on) { ac?.suspend(); player?.pause(); return false; }
-  play().catch(() => { if (on) { on = false; failed?.(); } });
-  return true;
-};
+// 지금 실제로 소리가 나는지
+export const playing = () => on && (track ? !!player && !player.paused : !!song && ac?.state === 'running');
+// 켜기. 브라우저는 화면을 한 번 누르기 전에는 소리를 막으므로, 그때는 조용히 있다가 다시 부르면 나온다
+export const start = () => { on = true; return play().catch(e => { on = false; throw e; }); };
+export const stop = () => { on = false; ac?.suspend(); player?.pause(); };
+
 // 관리자가 고른 곡의 주소(없으면 null). 듣는 중이면 바로 바꾼다
 export const setTrack = url => { if (url === track) return; track = url; if (on) play().catch(() => {}); };
