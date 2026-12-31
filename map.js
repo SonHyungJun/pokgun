@@ -16,7 +16,9 @@ const RIVER = [[455,452],[395,500],[312,565],[262,650],[300,760],[240,880],[205,
 export const EARTH = { id: 'earth', name: '지구종주', x: 985, y: 846, w: 150, h: 160, door: { x: 930, y: 880 } };
 // 지난주 챔피언이 서 있는 자리: 칭찬의 광장 오른쪽
 export const STAND = { yellow: { x: 730, y: 914 }, polka: { x: 702, y: 1002 }, pink: { x: 761, y: 1028 } };
-export const SPOTS = [...BUILDINGS, BOARD, EARTH];
+// 지구본과 전광판 사이의 미니게임 가게
+export const GAME = { id: 'game', name: '미니게임', x: 1010, y: 1046, w: 132, h: 104, door: { x: 985, y: 1080 } };
+export const SPOTS = [...BUILDINGS, BOARD, EARTH, GAME];
 
 // 꺾인 점들을 부드러운 곡선(Catmull-Rom)으로 잇는다
 const smooth = (p, step = 14) => {
@@ -37,7 +39,7 @@ export const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 export const nearest = (line, p) => line.reduce((best, q, i) => dist(q, p) < dist(line[best], p) ? i : best, 0);
 // 일반 회원의 길은 3번 건물을 지나 전망대에서 끝난다
 export const roadFor = admin => admin ? fullRoad : fullRoad.slice(0, nearest(fullRoad, { x: 800, y: 760 }) + 1);
-export const buildingsFor = admin => [...BUILDINGS.filter(b => admin || b.id !== 'admin'), BOARD, EARTH];
+export const buildingsFor = admin => [...BUILDINGS.filter(b => admin || b.id !== 'admin'), BOARD, EARTH, GAME];
 
 export const walkable = (p, admin) => p.x > 30 && p.x < W - 30 && p.y > TOP && p.y < H - 30
   && !buildingsFor(admin).some(b => Math.abs(p.x - b.x) < b.w / 2 + 10 && p.y > b.y - b.h * .55 && p.y < b.y + 6)

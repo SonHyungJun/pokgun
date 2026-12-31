@@ -1,10 +1,11 @@
-import { connect, demo } from './backend.js?v=10';
-import { kst, weekStart, addDays, thursday, rank, parseCapture, nicknameOk, HEART_START, HEART_LIMIT, ITEMS, JERSEYS, STOPS, LAP, laps, nextStop } from './core.js?v=10';
-import { recordsToExcel } from './excel.js?v=10';
-import { start, stop, playing, setTrack } from './music.js?v=10';
-import { createVillage, portrait } from './village.js?v=10';
-import { globe, place } from './earth.js?v=10';
-import { SPOTS } from './map.js?v=10';
+import { connect, demo } from './backend.js?v=11';
+import { kst, weekStart, addDays, thursday, rank, parseCapture, nicknameOk, HEART_START, HEART_LIMIT, ITEMS, JERSEYS, STOPS, LAP, laps, nextStop } from './core.js?v=11';
+import { recordsToExcel } from './excel.js?v=11';
+import { start, stop, playing, setTrack } from './music.js?v=11';
+import { createVillage, portrait } from './village.js?v=11';
+import { globe, place } from './earth.js?v=11';
+import { createGame } from './game.js?v=11';
+import { SPOTS } from './map.js?v=11';
 
 const $ = id => document.getElementById(id);
 const km = v => `${(Math.round(v * 100) / 100).toLocaleString('ko-KR')}km`;
@@ -199,12 +200,13 @@ const open = run(async (id, rode) => {
   if (id === 'plaza') { $('left').textContent = '불러오는 중입니다.'; $('people').replaceChildren(); drawPodium(); await drawPlaza(true); }
   if (id === 'me') drawSelf();
   if (id === 'earth') drawEarth();
+  if (id === 'game') { cover(); game.ready(); }
   if (id === 'rank') { fillKeys(); await loadMine(); await drawRank(); }
   if (id === 'photo') { shot = 0; drawShot(); }
   if (id === 'admin') { drawMedia(); await drawAdmin(); }
 });
 const shut = () => $('panel').close();
-$('panel').onclose = () => { close(); toast($('toast').textContent); if (me) { village.start(); (stale ? freshRiders() : Promise.resolve()).then(cheer); } };
+$('panel').onclose = () => { game.stop(); close(); toast($('toast').textContent); if (me) { village.start(); (stale ? freshRiders() : Promise.resolve()).then(cheer); } };
 $('leave').onclick = $('gateno').onclick = shut;
 $('gateyes').onclick = () => gate(false);
 for (const b of document.querySelectorAll('[data-open]')) b.onclick = () => open(b.dataset.open);
@@ -213,6 +215,19 @@ const KEYS = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 
 addEventListener('keydown', e => { if (KEYS[e.key] && !$('village').hidden && !$('panel').open && !e.target.closest('input,select')) { e.preventDefault(); village.press(KEYS[e.key], true); } });
 addEventListener('keyup', e => { if (KEYS[e.key]) village.press(KEYS[e.key], false); });
 addEventListener('blur', () => Object.values(KEYS).forEach(d => village.press(d, false)));
+
+// ── 안전거리 유지 게임. 최고 기록은 이 기기에만 저장한다 ──
+const BEST = 'pokgun-ride-best';
+const best = v => { try { if (v != null) localStorage.setItem(BEST, v); return +localStorage.getItem(BEST) || 0; } catch { return 0; } };
+const cover = r => {
+  const top = best(), record = r && r.points > top; if (record) best(r.points);
+  $('gcover').hidden = false; $('gtitle').textContent = !r ? '안전거리 유지 게임' : r.over === 'crash' ? '사고가 났어요' : '야!! 어디 갔어!';
+  $('gtext').textContent = r ? r.why : '앞 라이더와 최소 1m를 지키며 따라가세요. 고라니나 비가 나오면 미리 더 벌려야 합니다. 도로의 초록색 안에 내 앞바퀴를 두면 됩니다.';
+  $('gscore').textContent = r ? `${r.points.toLocaleString('ko-KR')}점, ${Math.floor(r.seconds)}초 버팀. ${record ? '새 최고 기록입니다!' : `내 최고 기록 ${top.toLocaleString('ko-KR')}점`}` : top ? `내 최고 기록 ${top.toLocaleString('ko-KR')}점` : '';
+  $('gstart').textContent = r ? '다시 하기' : '시작';
+};
+const game = createGame({ canvas: $('ride'), now: $('glead'), gapText: $('ggap'), time: $('gtime'), say: $('gsay'), warn: $('gwarn'), gas: $('ggas'), brake: $('gbrake'), look: () => lookOf(byMe()), onEnd: cover });
+$('gstart').onclick = () => { $('gcover').hidden = true; $('gstart').blur(); game.start(); };
 
 // ── 음악과 라이딩 사진 ──
 let media = [], shot = 0;

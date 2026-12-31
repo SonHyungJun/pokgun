@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#1b2b38">
 <title>안장 위의 제왕 - 주간 랭킹</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Gowun+Dodum&display=swap">
-<link rel="stylesheet" href="style.css?v=10">
+<link rel="stylesheet" href="style.css?v=11">
 </head>
 <body>
 
@@ -40,7 +40,7 @@
     <b id="hello"></b>
     <button class="music" type="button" aria-pressed="true">음악 끄기</button>
     <button id="logout" type="button">로그아웃</button>
-    <nav aria-label="바로가기"><button type="button" data-open="cert">인증센터</button><button type="button" data-open="plaza">칭찬의 광장</button><button type="button" data-open="rank">랭킹 확인소</button><button type="button" data-open="admin" hidden>관리자 숙소</button><button type="button" data-open="photo">이번 주의 사진</button><button type="button" data-open="earth">지구종주</button><button type="button" data-open="me">내 라이더 꾸미기</button></nav>
+    <nav aria-label="바로가기"><button type="button" data-open="cert">인증센터</button><button type="button" data-open="plaza">칭찬의 광장</button><button type="button" data-open="rank">랭킹 확인소</button><button type="button" data-open="admin" hidden>관리자 숙소</button><button type="button" data-open="photo">이번 주의 사진</button><button type="button" data-open="game">미니게임</button><button type="button" data-open="earth">지구종주</button><button type="button" data-open="me">내 라이더 꾸미기</button></nav>
     <div id="stat" hidden><button id="level" type="button" data-open="me"><b></b><i><s></s></i><small></small></button><button id="lap" type="button" data-open="earth"></button></div>
     <p class="note demo" hidden>체험 모드: 기록은 이 기기에만 저장됩니다.</p>
   </header>
@@ -124,6 +124,25 @@
     <p class="small">모든 회원이 지금까지 인증한 거리를 그대로 더했습니다. 지구 한 바퀴는 적도 기준 40,075km이고, 서울에서 서쪽으로 돕니다. 도시까지의 거리는 한 바퀴를 경도로 나눈 값이라 실제 도로 거리와는 다릅니다.</p>
   </section>
 
+  <section data-panel="game">
+    <div id="hud"><div>앞 라이더<b id="glead"></b></div><div>간격<b id="ggap"></b></div><div>버틴 시간<b id="gtime"></b></div></div>
+    <p id="gsay" role="status"></p>
+    <div id="stage">
+      <canvas id="ride" role="img" aria-label="앞 라이더를 뒤따라 달리는 내 라이더"></canvas>
+      <p id="gwarn"></p>
+      <div id="gcover">
+        <h3 id="gtitle"></h3>
+        <p id="gtext"></p>
+        <p id="gscore"></p>
+        <button id="gstart" type="button">시작</button>
+      </div>
+    </div>
+    <div id="pedals"><button id="gbrake" type="button">브레이크</button><button id="ggas" type="button">가속</button></div>
+    <p class="small finger">버튼을 누르고 있는 동안 움직입니다. 둘 다 떼면 천천히 느려집니다.</p>
+    <p class="small mouse">버튼을 누르고 있거나, 오른쪽 방향키(가속)와 왼쪽 방향키(브레이크)를 쓰세요. 둘 다 떼면 천천히 느려집니다.</p>
+    <p class="small">게임 속 거리는 이해를 돕기 위한 값입니다. 실제 도로에서는 최소 1m를 지키고, 빠르거나 위험할수록 더 벌려 주세요. 초록색 안에 있는 동안은 점수가 두 배로 오릅니다. 게임 점수는 레벨과 랭킹에 들어가지 않습니다.</p>
+  </section>
+
   <section data-panel="photo">
     <figure><img id="shot" alt=""><figcaption id="caption"></figcaption></figure>
     <div class="row" id="turn"><button id="prev" type="button" class="ghost">이전</button><span id="count"></span><button id="next" type="button" class="ghost">다음</button></div>
@@ -159,6 +178,6 @@
   <p id="cheerp"></p>
   <div class="row"><button id="cheergo" type="button">꾸미러 가기</button><button id="cheerok" type="button" class="ghost">확인</button></div>
 </dialog>
-<script type="module" src="app.js?v=10"></script>
+<script type="module" src="app.js?v=11"></script>
 </body>
 </html>

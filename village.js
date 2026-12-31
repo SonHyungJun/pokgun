@@ -1,15 +1,15 @@
 // 포스터풍 자전거 마을을 캔버스에 그리고, 라이더를 움직인다
-import { W, H, START, BUILDINGS, BOARD, EARTH, SPOTS, STAND, river, roadFor, buildingsFor, walkable, route, length, speedFor, dist, nearest } from './map.js?v=10';
-import { globe, place } from './earth.js?v=10';
+import { W, H, START, BUILDINGS, BOARD, EARTH, GAME, SPOTS, STAND, river, roadFor, buildingsFor, walkable, route, length, speedFor, dist, nearest } from './map.js?v=11';
+import { globe, place } from './earth.js?v=11';
 
-const C = { ink: '#1b2b38', cream: '#f8e3b8', gold: '#fdd017', teal: '#1f5f73', red: '#c8452f', wood: '#8a5a35' };
+export const C = { ink: '#1b2b38', cream: '#f8e3b8', gold: '#fdd017', teal: '#1f5f73', red: '#c8452f', wood: '#8a5a35' };
 const TAU = Math.PI * 2;
 const rnd = seed => () => (seed = seed * 16807 % 2147483647) / 2147483647;
 
-const poly = (c, fill, ...p) => { c.fillStyle = fill; c.beginPath(); for (let i = 0; i < p.length; i += 2) c.lineTo(p[i], p[i + 1]); c.closePath(); c.fill(); };
-const box = (c, fill, x, y, w, h, r = 0) => { c.fillStyle = fill; c.beginPath(); c.roundRect(x, y, w, h, r); c.fill(); };
-const oval = (c, fill, x, y, rx, ry = rx) => { c.fillStyle = fill; c.beginPath(); c.ellipse(x, y, rx, ry, 0, 0, TAU); c.fill(); };
-const line = (c, stroke, w, ...p) => { c.strokeStyle = stroke; c.lineWidth = w; c.beginPath(); for (let i = 0; i < p.length; i += 2) c.lineTo(p[i], p[i + 1]); c.stroke(); };
+export const poly = (c, fill, ...p) => { c.fillStyle = fill; c.beginPath(); for (let i = 0; i < p.length; i += 2) c.lineTo(p[i], p[i + 1]); c.closePath(); c.fill(); };
+export const box = (c, fill, x, y, w, h, r = 0) => { c.fillStyle = fill; c.beginPath(); c.roundRect(x, y, w, h, r); c.fill(); };
+export const oval = (c, fill, x, y, rx, ry = rx) => { c.fillStyle = fill; c.beginPath(); c.ellipse(x, y, rx, ry, 0, 0, TAU); c.fill(); };
+export const line = (c, stroke, w, ...p) => { c.strokeStyle = stroke; c.lineWidth = w; c.beginPath(); for (let i = 0; i < p.length; i += 2) c.lineTo(p[i], p[i + 1]); c.stroke(); };
 const trace = (c, pts) => { c.beginPath(); pts.forEach(p => c.lineTo(p.x, p.y)); };
 const heart = (c, fill, x, y, s) => { c.fillStyle = fill; c.beginPath(); c.moveTo(x, y + s); c.bezierCurveTo(x - s * 1.7, y - s * .2, x - s * .8, y - s * 1.3, x, y - s * .4); c.bezierCurveTo(x + s * .8, y - s * 1.3, x + s * 1.7, y - s * .2, x, y + s); c.fill(); };
 
@@ -53,7 +53,7 @@ const road = (c, pts, admin) => {
 };
 
 // ── 나무와 건물 ──
-const tree = (c, { x, y, s, k }) => {
+export const tree = (c, { x, y, s, k }) => {
   c.save(); c.translate(x, y); c.scale(s, s); oval(c, '#0b221855', 5, 1, 22, 7);
   if (k) { box(c, '#5b4128', -3, -12, 6, 13); poly(c, '#1d4736', 0,-66, 20,-30, 13,-31, 25,-9, -25,-9, -13,-31, -20,-30); poly(c, '#2f6446', 0,-66, 20,-30, 13,-31, 25,-9, 3,-9); }
   else { box(c, '#5b4128', -3, -14, 6, 15); oval(c, '#254f35', 0, -30, 22, 21); oval(c, '#3d6b3a', 6, -35, 15, 14); oval(c, '#5c853f', 10, -39, 7, 6); }
@@ -93,6 +93,14 @@ const draw = {
     poly(c, '#4a3322', -56,-42, 0,-80, 56,-42); poly(c, '#5f4330', -56,-42, 0,-80, 0,-71, -42,-42); box(c, C.ink, -12, -32, 24, 32, [5, 5, 0, 0]); box(c, C.wood, -9, -29, 18, 29, [4, 4, 0, 0]); oval(c, C.gold, 5, -14, 2); win(c, 22, -31, 14, 14); win(c, -37, -31, 14, 14);
     c.strokeStyle = C.gold; c.lineWidth = 3; c.beginPath(); c.arc(-6, -56, 4, 0, TAU); c.moveTo(-2, -56); c.lineTo(10, -56); c.moveTo(6, -56); c.lineTo(6, -51); c.moveTo(10, -56); c.lineTo(10, -51); c.stroke();
   },
+};
+draw.game = c => { // 두 자전거의 간격을 그린 간판이 걸린 미니게임 가게
+  shadow(c, 74); box(c, '#f3dfb4', -58, -52, 116, 52, 3); box(c, '#dcc394', 30, -52, 28, 52, 3); box(c, '#b9a273', -60, -6, 120, 7);
+  for (let i = 0; i < 8; i++) box(c, i % 2 ? '#fff8e8' : '#3f9a63', -64 + i * 16, -58, 16, 15, [0, 0, 6, 6]);
+  box(c, C.ink, -13, -36, 26, 36, [5, 5, 0, 0]); box(c, '#ffe9a3', -9, -32, 18, 32, [3, 3, 0, 0]); win(c, -46, -35); win(c, 30, -35);
+  box(c, C.ink, -60, -106, 120, 46, 7); box(c, C.gold, -56, -102, 112, 38, 5); c.lineCap = 'round';
+  for (const x of [-34, 34]) { c.strokeStyle = C.ink; c.lineWidth = 2.4; for (const d of [-8, 8]) { c.beginPath(); c.arc(x + d, -76, 5.5, 0, TAU); c.stroke(); } line(c, C.ink, 2.2, x - 8, -76, x - 3, -86, x + 6, -86, x + 8, -76); line(c, C.ink, 3.4, x - 4, -89, x + 3, -94); oval(c, C.red, x + 6, -96, 3.2); }
+  line(c, C.red, 2.6, -14, -76, 14, -76); poly(c, C.red, -19,-76, -11,-81, -11,-71); poly(c, C.red, 19,-76, 11,-81, 11,-71);
 };
 // 지도 오른쪽 전광판. now와 next는 미리 줄여 둔 사진, mix는 겹쳐 넘어가는 정도(0~1)
 const board = (c, now, next, mix) => {
@@ -185,7 +193,7 @@ export const createVillage = (canvas, { onArrive, onMove }) => {
     for (let i = 0; i < 900 && trees.length < 120; i++) {
       const t = { x: r() * W, y: 525 + r() * (H - 540), s: .75 + r() * .55, k: r() > .4 };
       if (dist(pts[nearest(pts, t)], t) < 62 || dist(river[nearest(river, t)], t) < 50) continue;
-      if (SPOTS.some(b => Math.abs(t.x - b.x) < b.w / 2 + 34 && t.y > b.y - b.h - 20 && t.y < b.y + 80) || (t.x > 700 && t.x < 1000 && Math.abs(t.y - 25 - (1222 + (t.x - 735) * .72)) < 75) || (t.x > 770 && t.x < 950 && t.y > 860 && t.y < 1130)) continue;
+      if (SPOTS.some(b => Math.abs(t.x - b.x) < b.w / 2 + 34 && t.y > b.y - b.h - 20 && t.y < b.y + 80) || (t.x > 700 && t.x < 1000 && Math.abs(t.y - 25 - (1222 + (t.x - 735) * .72)) < 75) || (t.x > 770 && t.x < 950 && t.y > 860 && t.y < 1130) || (t.x > 780 && t.x < 1010 && t.y > 1070 && t.y < 1180)) continue;
       if (Object.values(STAND).some(s => Math.abs(t.x - s.x) < 62 && t.y > s.y - 100 && t.y < s.y + 70)) continue;
       if (trees.some(o => dist(o, t) < 34)) continue;
       trees.push(t);
@@ -194,7 +202,7 @@ export const createVillage = (canvas, { onArrive, onMove }) => {
   };
   const paint = () => { // 움직이지 않는 풍경은 한 번만 그려 둔다
     const k = Math.min(zoom * dpr, 2880 / H); scene = document.createElement('canvas'); scene.width = Math.ceil(W * k); scene.height = Math.ceil(H * k);
-    const c = scene.getContext('2d'); c.scale(k, k); mountains(c); ground(c); water(c); c.lineCap = 'round'; for (const [col, w] of [['#b39c69', 34], ['#cdb988', 26]]) { c.strokeStyle = col; c.lineWidth = w; c.beginPath(); c.moveTo(735, 1222); c.quadraticCurveTo(845, 1335, BOARD.door.x + 20, BOARD.door.y); c.moveTo(790, 1105); c.quadraticCurveTo(858, 985, EARTH.door.x + 15, EARTH.door.y); c.stroke(); }
+    const c = scene.getContext('2d'); c.scale(k, k); mountains(c); ground(c); water(c); c.lineCap = 'round'; for (const [col, w] of [['#b39c69', 34], ['#cdb988', 26]]) { c.strokeStyle = col; c.lineWidth = w; c.beginPath(); c.moveTo(735, 1222); c.quadraticCurveTo(845, 1335, BOARD.door.x + 20, BOARD.door.y); c.moveTo(790, 1105); c.quadraticCurveTo(858, 985, EARTH.door.x + 15, EARTH.door.y); c.moveTo(800, 1128); c.quadraticCurveTo(890, 1122, GAME.door.x + 15, GAME.door.y); c.stroke(); }
     road(c, pts, admin);
     c.save(); c.translate(START.x - 5, START.y + 48); for (let i = 0; i < 10; i++) for (let j = 0; j < 2; j++) box(c, (i + j) % 2 ? C.ink : '#fdfdf8', -24 + i * 4.8, j * 5, 4.8, 5); c.restore();
     trees.forEach(t => tree(c, t));

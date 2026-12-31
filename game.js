@@ -1,0 +1,110 @@
+// 안전거리 유지 게임의 화면과 버튼. 규칙은 ride.js
+import { create, step, warning } from './ride.js?v=11';
+import { rider, poly, box, oval, line, tree, C } from './village.js?v=11';
+
+const TAU = Math.PI * 2, PX = 30, WHEEL = 25.5; // PX: 1m의 그림 크기, WHEEL: 라이더 중심에서 바퀴 끝까지
+const hills = (c, col, x, w, base, high) => { c.fillStyle = col; c.beginPath(); c.moveTo(-60, base); for (let i = -1; i < 9; i++) { const a = i * w - x % w; c.quadraticCurveTo(a + w / 4, base - high, a + w / 2, base - high * .45); c.quadraticCurveTo(a + w * .8, base - high * .9, a + w, base - high * .2); } c.lineTo(9 * w, base); c.fill(); };
+const bubble = (c, text, x, y, size) => { c.font = `${size}px "Black Han Sans","Malgun Gothic",sans-serif`; const w = c.measureText(text).width + size; box(c, C.ink, x - w / 2 - 2, y - size * 1.5 - 2, w + 4, size * 1.7 + 4, 10); box(c, '#fff', x - w / 2, y - size * 1.5, w, size * 1.7, 9); poly(c, '#fff', x + 2, y, x + 14, y, x + 10, y + 10); c.fillStyle = '#b3261e'; c.textAlign = 'center'; c.fillText(text, x, y - size * .3); };
+const deer = (c, a, jump) => { // 달리는 고라니
+  c.save(); c.translate(0, -jump); c.lineCap = 'round'; const k = Math.sin(a) * 9;
+  for (const [x, s] of [[-13, k], [-9, -k], [11, -k], [15, k]]) line(c, '#7a4e2c', 3.4, x, -20, x + s, -1);
+  oval(c, '#a87345', 0, -25, 19, 9); oval(c, '#f1dfc0', -19, -27, 4, 5); line(c, '#a87345', 8, 14, -28, 21, -42); oval(c, '#a87345', 25, -45, 8, 5.5); poly(c, '#8a5a35', 17,-47, 14,-58, 21,-50); poly(c, '#8a5a35', 22,-49, 23,-59, 27,-49); oval(c, C.ink, 27, -46, 1.4); line(c, '#fff', 1.8, 30, -41, 30, -36); c.restore();
+};
+const lamp = (c, red) => { box(c, C.ink, -3, -104, 6, 104, 2); box(c, C.ink, -13, -148, 26, 48, 6); oval(c, red ? '#ff4a35' : '#5b2620', 0, -135, 8.5); oval(c, red ? '#234a33' : '#3fd07a', 0, -114, 8.5); };
+
+// 하늘에 뜨는 세모 표지판. 무슨 일이 생기는지 그림으로 먼저 알려 준다
+const sign = (c, id) => {
+  c.lineJoin = c.lineCap = 'round'; c.beginPath(); c.moveTo(0, -40); c.lineTo(42, 32); c.lineTo(-42, 32); c.closePath(); c.fillStyle = C.gold; c.fill(); c.strokeStyle = '#c8322a'; c.lineWidth = 7; c.stroke();
+  if (id === 'deer') { c.save(); c.translate(-3, 27); c.scale(.62, .62); deer(c, .9, 0); c.restore(); }
+  if (id === 'rain') { for (const [x, y, r] of [[-9, 4, 8], [2, -2, 10], [12, 5, 7]]) oval(c, C.ink, x, y, r); for (const x of [-12, 0, 12]) line(c, '#1f5f73', 3, x + 2, 15, x - 1, 24); }
+  if (id === 'hole') { line(c, C.ink, 4, -24, 16, -11, 16); line(c, C.ink, 4, 11, 16, 24, 16); c.beginPath(); c.arc(0, 14, 10, .2, Math.PI - .2); c.stroke(); }
+  if (id === 'light') { box(c, C.ink, -8, -12, 16, 38, 5); oval(c, '#ff4a35', 0, -5, 4.6); oval(c, '#8a7a2a', 0, 7, 4.6); oval(c, '#2c5a3c', 0, 19, 4.6); }
+  if (id === 'hill') { poly(c, C.ink, -22,2, 24,25, -22,25); line(c, C.ink, 3.4, -4, -5, 14, 5); poly(c, C.ink, 19,8, 10,8, 14,0); }
+  if (id === 'tunnel') { c.fillStyle = C.ink; c.beginPath(); c.arc(0, 10, 17, Math.PI, 0); c.lineTo(17, 25); c.lineTo(-17, 25); c.fill(); poly(c, C.gold, -2,10, 2,10, 7,25, -7,25); }
+};
+
+export const createGame = ({ canvas, now, gapText, time, say, warn, gas, brake, look, onEnd }) => {
+  const g = canvas.getContext('2d'), calm = matchMedia('(prefers-reduced-motion:reduce)');
+  let s = null, phase = 'off', left = 0, last = 0, raf = 0, road = 0, spin = 0, wide = 4, tilt = 0, dark = 0, ended = 0, held = { gas: new Set(), brake: new Set() };
+  const hold = () => ({ gas: held.gas.size > 0, brake: held.brake.size > 0 });
+  const paintButtons = () => { gas.classList.toggle('on', held.gas.size > 0); brake.classList.toggle('on', held.brake.size > 0); };
+  const letGo = () => { held.gas.clear(); held.brake.clear(); paintButtons(); };
+
+  const draw = () => {
+    const w = canvas.clientWidth, h = canvas.clientHeight; if (!w || !h) return;
+    const k = Math.min(devicePixelRatio || 1, 2); if (canvas.width !== Math.round(w * k) || canvas.height !== Math.round(h * k)) { canvas.width = Math.round(w * k); canvas.height = Math.round(h * k); }
+    const z = Math.min(w / (128 + wide * PX), h / 150, 2.2), vw = w / z, vh = h / z, floor = Math.max(vh * .8, Math.min(vh - 34, 112)), e = s.event, meX = 40, leadX = meX + WHEEL * 2 + s.gap * PX, back = leadX - WHEEL; // back: 앞 라이더의 뒷바퀴 끝
+    const crash = s.over === 'crash', t = performance.now() / 1000, after = e ? e.t - e.warn : 0;
+    g.setTransform(k * z, 0, 0, k * z, 0, 0); const rain = e?.id === 'rain';
+    const sky = g.createLinearGradient(0, 0, 0, floor); sky.addColorStop(0, rain ? '#51646d' : '#2f7186'); sky.addColorStop(1, rain ? '#9fb0b1' : '#a9d0d0'); g.fillStyle = sky; g.fillRect(0, 0, vw, vh);
+    g.save(); g.translate(vw / 2, floor); g.rotate(tilt * Math.PI / 180); g.translate(-vw / 2, -floor);
+    hills(g, rain ? '#5b7078' : '#6fa0ab', road * .04, 190, floor + 6, 74); hills(g, '#4c6b3f', road * .12, 150, floor + 6, 44);
+    box(g, '#64803c', -80, floor - 20, vw + 160, vh); // 풀밭
+    for (let i = Math.floor(road * .5 / 74) - 1; i * 74 - road * .5 < vw + 60; i++) tree(g, { x: i * 74 - road * .5 + (i * 37 % 23), y: floor - 15, s: .62 + (i * 13 % 7) / 22, k: i % 3 !== 0 });
+    if (e?.id === 'deer' && !e.acted) { g.save(); g.translate(Math.min(leadX + 6, -30 + e.t / e.warn * (leadX + 50)), floor - 13); g.scale(.85, .85); deer(g, t * 17, Math.abs(Math.sin(t * 8)) * 5); g.restore(); }
+    box(g, '#cfc4a4', -80, floor - 11, vw + 160, 36); box(g, rain ? '#69706f' : '#8f9490', -80, floor - 8, vw + 160, 30);
+    g.fillStyle = C.cream; for (let x = -(road % 52) - 52; x < vw + 60; x += 52) g.fillRect(x, floor + 14, 26, 2.4);
+    // 지킬 간격: 앞 라이더 뒷바퀴에서부터 빨강(너무 가까움), 초록(알맞음)
+    const near = back - s.zone.min * PX, far = back - s.zone.max * PX;
+    box(g, '#d8392b99', near, floor - 7, back - near, 17); box(g, '#3fd07acc', far, floor - 7, near - far, 17); g.fillStyle = '#fff'; g.fillRect(near - 1, floor - 7, 2, 17); g.fillRect(far - 1, floor - 7, 2, 17);
+    if (e?.id === 'hole') { const x = leadX + 44 + (e.acted ? Math.max(-400, -after * 45) : (e.warn - e.t) * 95); oval(g, '#4c5150', x, floor + 3, 21, 6); oval(g, '#23282a', x, floor + 2, 17, 4.4); }
+    if (e?.id === 'light') { g.save(); g.translate(leadX + 46 + (e.acted ? Math.max(-500, 18 - after * 26) : (e.warn - e.t) * 60), floor - 9); g.scale(.8, .8); lamp(g, after < e.hold - .8); g.restore(); }
+    if (e?.id === 'deer' && e.acted && after < 1.6) { g.save(); g.translate(leadX + 48 + after * 22, floor - 13 + after * 24); deer(g, t * 17, Math.sin(Math.min(1, after / 1.2) * Math.PI) * 16); g.restore(); }
+    // 앞 라이더
+    const me = look(), signal = !s.over && (e ? e.id !== 'tunnel' && e.t > e.warn - 1.2 && after < 1 : s.change < 1 && s.next < s.goal);
+    g.save(); g.globalAlpha = 1 - dark * .62; g.translate(leadX, floor); if (crash) { g.translate(5, 0); g.rotate(.12); }
+    rider(g, 'side', false, spin * 1.02, { jersey: me.jersey === 'yellow' ? 'polka' : 'yellow', bike: 'red', helmet: 'white' });
+    if (signal) { line(g, '#b06d48', 4, 3, -38, -9, -25, -16, -14); oval(g, '#b06d48', -17, -12, 3.2); } // 아래로 뻗은 손: 속도를 줄인다는 수신호
+    if (e?.acted && s.lead > s.goal + 1 || crash) { oval(g, '#ff4a3555', -13, -27, 8); oval(g, '#ff4a35', -13, -27, 3); }
+    g.restore();
+    g.save(); g.translate(meX, floor); if (crash) { g.translate(0, -3); g.rotate(-.2); } rider(g, 'side', false, spin, me); g.restore();
+    if (!crash) { // 두 바퀴 사이의 간격 자
+      const y = floor - 74, a = meX + WHEEL, ok = !warning(s); g.lineCap = 'butt'; line(g, '#1b2b3888', 1.4, a, floor - 16, a, y - 4); line(g, '#1b2b3888', 1.4, back, floor - 16, back, y - 4); line(g, C.ink, 2.4, a, y, back, y);
+      const text = `${s.gap.toFixed(1)}m`; g.font = '15px "Black Han Sans",sans-serif'; const tw = g.measureText(text).width + 12, cx = (a + back) / 2; box(g, C.ink, cx - tw / 2, y - 23, tw, 20, 10); g.fillStyle = ok ? '#7df0a8' : '#ffd257'; g.textAlign = 'center'; g.fillText(text, cx, y - 8);
+    }
+    if (crash) for (let i = 0; i < 5; i++) { const a = i * TAU / 5 + (calm.matches ? 0 : t * 2), x = (meX + leadX) / 2 + Math.cos(a) * 30, y = floor - 66 + Math.sin(a) * 9; poly(g, C.gold, x,y - 6, x + 2,y - 2, x + 6,y, x + 2,y + 2, x,y + 6, x - 2,y + 2, x - 6,y, x - 2,y - 2); }
+    if (s.over === 'lost') bubble(g, '야!!', Math.min(leadX, vw - 34), floor - 72, 24);
+    g.restore();
+    if (rain) { g.strokeStyle = '#dcecf299'; g.lineWidth = 1.2; g.beginPath(); for (let i = 0; i < 70; i++) { const x = (i * 97.3 - t * 90) % (vw + 30), y = (i * 61.7 + t * 420) % (vh + 20), q = x < 0 ? x + vw + 30 : x; g.moveTo(q, y - 12); g.lineTo(q - 3, y); } g.stroke(); }
+    if (dark > .01) { const r = g.createRadialGradient(meX + 40, floor - 24, 26, meX + 40, floor - 24, 150); r.addColorStop(0, `rgba(12,18,24,${dark * .1})`); r.addColorStop(1, `rgba(12,18,24,${dark * .84})`); g.fillStyle = r; g.fillRect(0, 0, vw, vh); }
+    if (e && !s.over) { const q = calm.matches ? 1 : Math.min(1, e.t * 4) * (e.acted ? 1 : 1 + Math.sin(t * 9) * .05), size = Math.min(1, (floor - 104) / 84); if (size > .35) { g.save(); g.translate(vw / 2, 26 / z + 46 * size + 12); g.scale(q * size, q * size); sign(g, e.id); g.restore(); } }
+    if (phase === 'count') { g.fillStyle = '#1b2b3899'; g.fillRect(0, 0, vw, vh); g.fillStyle = C.gold; g.textAlign = 'center'; g.font = '80px "Black Han Sans",sans-serif'; g.fillText(Math.ceil(left), vw / 2, vh / 2 + 28); }
+  };
+  const put = (el, v) => { if (el.textContent !== v) el.textContent = v; };
+  const words = () => {
+    put(now, `${Math.round(s.lead)}km`); put(gapText, `${s.gap.toFixed(1)}m`); put(time, `${Math.floor(s.t)}초`);
+    const soon = s.change < 1 ? s.next < s.goal ? '앞 라이더가 곧 느려집니다' : '앞 라이더가 곧 빨라집니다' : '';
+    put(say, s.event ? s.event.say : s.relax > 0 && s.t > 3 ? '이제 괜찮아. 다시 1~2m로 붙어도 돼' : soon || `앞 라이더 시속 ${s.goal}km`); say.classList.toggle('alert', !!s.event);
+    const w = phase === 'play' ? warning(s) : ''; put(warn, w); warn.classList.toggle('near', s.gap < s.zone.min); gapText.classList.toggle('bad', !!w);
+  };
+  const loop = at => {
+    if (phase === 'off') return; const dt = Math.min(.05, (at - last) / 1000 || 0); last = at;
+    if (phase === 'count') { left -= dt; if (left <= 0) phase = 'play'; }
+    else if (phase === 'play') {
+      step(s, dt, hold()); road += s.me / 3.6 * PX * dt * .8; const { gas: up, brake: down } = hold(); if (!calm.matches && !down) spin += (up ? 15 : 7) * dt; // 가속하면 페달이 빨리 돈다
+      if (s.over) { phase = 'end'; ended = 0; letGo(); if (s.over === 'crash') navigator.vibrate?.(180); }
+    } else if (phase === 'end') { ended += dt; if (ended > 1.1) { phase = 'done'; onEnd({ over: s.over, why: s.why, seconds: s.t, safe: s.safe, points: Math.round(s.points) }); } }
+    const ease = Math.min(1, dt * 3); wide += (Math.max(4, s.zone.limit * .5 + 1.5, s.gap + .7) - wide) * ease; tilt += ((s.event?.id === 'hill' ? 5 : 0) - tilt) * ease; dark += ((s.event?.id === 'tunnel' ? 1 : 0) - dark) * ease;
+    draw(); words(); raf = phase === 'done' ? 0 : requestAnimationFrame(loop);
+  };
+  const run = () => { cancelAnimationFrame(raf); last = performance.now(); raf = requestAnimationFrame(loop); };
+  const fresh = () => { s = create(); road = spin = tilt = dark = 0; wide = 4; letGo(); };
+
+  for (const [b, kind] of [[gas, 'gas'], [brake, 'brake']]) {
+    b.addEventListener('pointerdown', e => { if (e.button) return; e.preventDefault(); b.setPointerCapture(e.pointerId); held[kind].add(e.pointerId); paintButtons(); });
+    for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(type, e => { held[kind].delete(e.pointerId); paintButtons(); });
+    b.addEventListener('contextmenu', e => e.preventDefault());
+  }
+  const KEY = { Space: 'gas', ArrowRight: 'gas', ArrowUp: 'gas', ArrowLeft: 'brake', ArrowDown: 'brake' };
+  addEventListener('keydown', e => { if (KEY[e.code] && ['count', 'play', 'end'].includes(phase)) { e.preventDefault(); if (phase !== 'end') { held[KEY[e.code]].add(e.code); paintButtons(); } } });
+  addEventListener('keyup', e => { if (KEY[e.code] && phase !== 'off') { if (phase !== 'done') e.preventDefault(); held[KEY[e.code]].delete(e.code); paintButtons(); } });
+  addEventListener('blur', letGo);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) letGo(); else if (phase === 'play') { phase = 'count'; left = 3; } }); // 다른 앱을 보고 오면 3초를 다시 센다
+  new ResizeObserver(() => { if (s && canvas.clientWidth && phase !== 'off') draw(); }).observe(canvas);
+  return {
+    ready() { fresh(); phase = 'done'; draw(); words(); }, // 시작 버튼을 누르기 전의 멈춘 화면
+    start() { fresh(); phase = 'count'; left = 3; run(); },
+    stop() { phase = 'off'; cancelAnimationFrame(raf); letGo(); },
+    get state() { return { ...s, phase }; },
+  };
+};
