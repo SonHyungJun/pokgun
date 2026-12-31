@@ -1,12 +1,12 @@
-import { connect, demo } from './backend.js?v=15';
-import { kst, weekStart, addDays, thursday, rank, parseCapture, nicknameOk, HEART_START, HEART_LIMIT, ITEMS, JERSEYS, STOPS, LAP, laps, nextStop } from './core.js?v=15';
-import { recordsToExcel } from './excel.js?v=15';
-import { start, stop, playing, setTrack } from './music.js?v=15';
-import { createVillage, portrait } from './village.js?v=15';
-import { globe, place } from './earth.js?v=15';
-import { createGame } from './game.js?v=15';
-import * as fx from './sound.js?v=15';
-import { SPOTS } from './map.js?v=15';
+import { connect, demo } from './backend.js?v=16';
+import { kst, weekStart, addDays, thursday, rank, parseCapture, nicknameOk, HEART_START, HEART_LIMIT, ITEMS, JERSEYS, STOPS, LAP, laps, nextStop } from './core.js?v=16';
+import { recordsToExcel } from './excel.js?v=16';
+import { start, stop, playing, setTrack } from './music.js?v=16';
+import { createVillage, portrait } from './village.js?v=16';
+import { globe, place } from './earth.js?v=16';
+import { createGame } from './game.js?v=16';
+import * as fx from './sound.js?v=16';
+import { SPOTS } from './map.js?v=16';
 
 const $ = id => document.getElementById(id);
 const km = v => `${(Math.round(v * 100) / 100).toLocaleString('ko-KR')}km`;
@@ -284,7 +284,7 @@ const drawMedia = () => {
   const drop = m => button('삭제', 'ghost', async () => { if (!confirm(`'${m.title || '사진'}'을(를) 삭제할까요?`)) return; await api.dropMedia(m); await loadMedia(); drawMedia(); });
   const basic = () => button('기본 음악으로', 'ghost', async () => { if (!confirm('올린 음악을 지우고 기본 음악으로 돌아갈까요?')) return; await clearMedia('music'); await loadMedia(); drawMedia(); toast('기본 음악으로 바꿨습니다.'); });
   const song = media.find(m => m.active);
-  $('songs').replaceChildren(song ? item(`지금 나오는 곡: ${song.title}`, basic()) : item('지금 나오는 곡: 시티 라이딩 (기본 음악)'));
+  $('songs').replaceChildren(song ? item(`지금 나오는 곡: ${song.title}`, basic()) : item('지금 나오는 곡: Bright Christmas (기본 음악)'));
   $('photos').replaceChildren(...photos().map(p => { const im = document.createElement('img'); im.src = p.url; im.alt = ''; im.loading = 'lazy'; return item(p.title || '설명 없음', im, drop(p)); }));
 };
 // 새 파일이 잘 올라간 뒤에만 예전 것을 지운다. 중간에 실패하면 예전 것이 그대로 남는다

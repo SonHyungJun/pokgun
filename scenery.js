@@ -1,5 +1,5 @@
 // 마을의 풍경: 포스터처럼 오른쪽 위에서 햇빛이 오고, 그늘과 그림자는 왼쪽 아래로 진다
-import { W, H, START, SPOTS, STAND, BOARD, EARTH, GAME, river, dist, nearest } from './map.js?v=15';
+import { W, H, START, SPOTS, STAND, BOARD, EARTH, GAME, river, dist, nearest } from './map.js?v=16';
 
 const TAU = Math.PI * 2, SHADE = '#0f3a3f'; // SHADE: 검은색 대신 쓰는 짙은 청록 그림자
 export const rnd = seed => () => (seed = seed * 16807 % 2147483647) / 2147483647;
@@ -48,11 +48,13 @@ const ridge = (c, seed, pts, amp, [base, light, dark], n, tilt) => { // 붓 자�
   for (const [col, k, w] of [[dark, 1, 5], [light, .8, 3.4]]) { c.fillStyle = col; c.beginPath(); for (let i = 0; i < n * k; i++) { const x = x0 + r() * (x1 - x0), y = at(x) + 4 + r() * r() * 120; dab(c, x, y, 18 + r() * 34, w * (.6 + r()), tilt + (r() - .5) * .4); } c.fill(); }
   c.restore();
 };
-const mountains = c => {
+// 하늘은 산과 따로 그려서, 그 사이로 구름이 흐르게 한다
+export const paintSky = c => {
   const r = rnd(7), sky = c.createLinearGradient(0, 0, 0, 440); for (const [t, v] of [[0, '#27677b'], [.5, '#4a8c9b'], [.82, '#9cc3bd'], [1, '#ecdcb4']]) sky.addColorStop(t, v);
   c.fillStyle = sky; c.fillRect(0, 0, W, 540);
   c.globalAlpha = .07; for (const col of ['#f8e3b8', '#174d60']) { c.fillStyle = col; c.beginPath(); for (let i = 0; i < 90; i++) dab(c, r() * W, r() * 330, 90 + r() * 160, 3 + r() * 6, (r() - .5) * .12); c.fill(); } c.globalAlpha = 1;
-  cloud(c, 215, 285, 1.25, PUFF); cloud(c, 965, 262, 1.45, PUFF); cloud(c, 1160, 335, .9, PUFF2); cloud(c, 22, 345, .85, PUFF2); cloud(c, 395, 175, .5, PUFF2);
+};
+const mountains = c => {
   const far = ['#5b93a4', '#6b9fad', '#93b9b8', '#b4cdc0'];
   peak(c, 11, [100, 330], -60, 260, 460, far, 26); peak(c, 12, [262, 292], 110, 440, 460, far, 34); peak(c, 13, [845, 318], 690, 1000, 460, far, 30); peak(c, 14, [1010, 284], 860, 1190, 460, far, 34); peak(c, 15, [1170, 322], 1040, 1330, 460, far, 26);
   mist(c, 440, 110, .55);
@@ -157,8 +159,9 @@ const drawTree = (c, kind) => {
     c.restore();
   }
 };
-const sprite = kind => { let s = sprites.get(kind); if (!s) { s = document.createElement('canvas'); s.width = s.height = SIZE * FINE; const c = s.getContext('2d'); c.scale(FINE, FINE); c.translate(SIZE / 2, FOOT); drawTree(c, kind); sprites.set(kind, s); } return s; };
-export const tree = (c, { x, y, s, k, v }) => { const kind = (k ? 0 : 3) + (v ?? Math.floor(s * 997)) % 3; c.drawImage(sprite(kind), x - SIZE / 2 * s, y - FOOT * s, SIZE * s, SIZE * s); };
+const sprite = (kind, fine) => { const key = `${kind}/${fine}`; let s = sprites.get(key); if (!s) { s = document.createElement('canvas'); s.width = s.height = SIZE * fine; const c = s.getContext('2d'); c.scale(fine, fine); c.translate(SIZE / 2, FOOT); drawTree(c, kind); sprites.set(key, s); } return s; };
+// fine: 그림의 배율. 매번 움직이는 나무는 화면 크기에 맞는 작은 그림을 써서 가볍게 그린다
+export const tree = (c, { x, y, s, k, v, fine = FINE }) => { const kind = (k ? 0 : 3) + (v ?? Math.floor(s * 997)) % 3; c.drawImage(sprite(kind, fine), x - SIZE / 2 * s, y - FOOT * s, SIZE * s, SIZE * s); };
 
 // 길, 강, 건물, 챔피언 자리를 피해 숲처럼 모아 심는다
 export const plant = pts => {
@@ -176,9 +179,9 @@ export const plant = pts => {
 };
 
 // 움직이지 않는 풍경 전체. 크기가 바뀔 때 한 번만 부른다
-export const landscape = (c, pts, admin, trees) => {
+export const landscape = (c, pts, admin, trees, moving) => { // moving: 바람에 흔들려서 따로 그릴 나무
   mountains(c); meadow(c); water(c); paths(c); edges(c, pts); road(c, pts, admin); flag(c);
   c.fillStyle = SHADE; for (const t of trees) if (dist(pts[nearest(pts, t)], t) < 78) { c.globalAlpha = .13; for (const [a, b, q] of [[-24, 8, 20], [-36, 13, 14], [-14, 5, 15]]) { c.beginPath(); c.ellipse(t.x + a * t.s, t.y + b * t.s, q * t.s, q * .42 * t.s, -.2, 0, TAU); c.fill(); } } c.globalAlpha = 1; // 길로 드리운 나무 그늘
-  trees.forEach(t => tree(c, t));
+  for (const t of trees) if (!moving.has(t)) tree(c, t);
   const g = c.createLinearGradient(W, 0, 0, H); g.addColorStop(0, 'rgba(255,226,150,.14)'); g.addColorStop(.5, 'rgba(255,226,150,0)'); g.addColorStop(1, 'rgba(12,52,62,.2)'); c.fillStyle = g; c.fillRect(0, 0, W, H); // 오른쪽 위의 햇살
 };

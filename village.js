@@ -1,9 +1,10 @@
 // 포스터풍 자전거 마을을 캔버스에 그리고, 라이더를 움직인다
-import { W, H, START, BUILDINGS, BOARD, EARTH, GAME, STAND, roadFor, buildingsFor, walkable, route, length, speedFor, dist } from './map.js?v=15';
-import { landscape, plant, tree } from './scenery.js?v=15';
-import { building, live } from './buildings.js?v=15';
-import { rider, SUIT } from './rider.js?v=15';
-import { place } from './earth.js?v=15';
+import { W, H, START, BUILDINGS, BOARD, EARTH, GAME, STAND, roadFor, buildingsFor, walkable, route, length, speedFor, dist } from './map.js?v=16';
+import { drawSky, windy, sway, createLife, squash, burst } from './life.js?v=16';
+import { landscape, paintSky, plant, tree } from './scenery.js?v=16';
+import { building, live } from './buildings.js?v=16';
+import { rider, SUIT } from './rider.js?v=16';
+import { place } from './earth.js?v=16';
 
 export { rider };
 export const C = { ink: '#1b2b38', cream: '#f8e3b8', gold: '#fdd017', teal: '#1f5f73', red: '#c8452f', wood: '#8a5a35' };
@@ -42,16 +43,18 @@ export const portrait = (canvas, look, dir = 'up', w = 96, h = 96) => {
 
 export const createVillage = (canvas, { onArrive, onMove }) => {
   const g = canvas.getContext('2d'), calm = matchMedia('(prefers-reduced-motion:reduce)'), keys = new Set();
-  let admin = false, pts = roadFor(false), houses = buildingsFor(false), trees = [], scene = null, painted = '', zoom = 1, cam = { x: 0, y: 0 }, dpr = 1;
+  let admin = false, pts = roadFor(false), houses = buildingsFor(false), trees = [], scene = null, sky = null, painted = '', wind = new Set(), fine = 2, slow = 0, pop = { id: null, at: 0 }, zoom = 1, cam = { x: 0, y: 0 }, dpr = 1;
   let me = { ...START }, face = 'up', flip = false, spin = 0, path = null, goal = null, speed = 0, opened = null, running = false, last = 0, pics = [], look = {}, trip = { at: place(0), text: '0바퀴' }, champs = [], touch = null; // touch: 화면에 댄 손가락 { id, x, y, dx, dy, drag }
 
+  const life = createLife(), bounce = id => { if (!calm.matches) pop = { id, at: performance.now() }; };
   const paint = () => { // 움직이지 않는 풍경은 한 번만 그려 둔다
-    const k = Math.min(zoom * dpr, 2880 / H), key = `${k}/${admin}`; if (scene && painted === key) return; painted = key; scene = document.createElement('canvas'); scene.width = Math.ceil(W * k); scene.height = Math.ceil(H * k);
-    const c = scene.getContext('2d'); c.scale(k, k); landscape(c, pts, admin, trees);
+    const k = Math.min(zoom * Math.min(devicePixelRatio || 1, 2), 2880 / H), key = `${k}/${admin}`; if (scene && painted === key) return; painted = key; scene = document.createElement('canvas'); scene.width = Math.ceil(W * k); scene.height = Math.ceil(H * k);
+    const c = scene.getContext('2d'); c.scale(k, k); wind = windy(trees); landscape(c, pts, admin, trees, wind);
+    sky = document.createElement('canvas'); sky.width = W; sky.height = 540; paintSky(sky.getContext('2d'));
   };
   const resize = () => {
     const w = canvas.clientWidth, h = canvas.clientHeight; if (!w || !h) return;
-    dpr = Math.min(devicePixelRatio || 1, 2); canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
+    dpr = Math.min(devicePixelRatio || 1, fine); canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
     zoom = Math.max(w / W, h / H, Math.min(w / 560, .85)); paint(); aim(1); frame();
   };
   const aim = f => { // 라이더를 따라가되 지도 밖은 보이지 않게
@@ -61,12 +64,16 @@ export const createVillage = (canvas, { onArrive, onMove }) => {
   const here = () => houses.find(b => dist(b.door, me) < 44);
   const frame = () => {
     if (!scene) return; const t = calm.matches ? 1 : performance.now() / 1000, k = zoom * dpr;
-    g.setTransform(k, 0, 0, k, -cam.x * k, -cam.y * k); g.drawImage(scene, 0, 0, W, H);
-    const at = here(), items = houses.map(b => ({ y: b.y, f: () => { g.save(); g.translate(b.x, b.y); building(g, b.id, k, b === EARTH ? trip.at : null); if (b === BOARD) { const n = pics.length, u = performance.now() / 5000, i = calm.matches ? 0 : Math.floor(u); live.photo(g, pics[i % n], pics[(i + 1) % n], calm.matches || n < 2 ? 0 : Math.max(0, (u % 1 - .86) / .14)); } else if (b === EARTH) live.earth(g, trip.text); else live[b.id](g, t); label(g, b, b === at || b.id === goal); g.restore(); } }));
+    g.setTransform(k, 0, 0, k, -cam.x * k, -cam.y * k); const vw = canvas.width / k, vh = canvas.height / k, awake = !calm.matches;
+    drawSky(g, sky, awake ? t : 0, cam, vw); g.drawImage(scene, 0, 0, W, H); if (awake) { life.water(g, t, cam, vw, vh); if (fine > 1.25) life.clouds(g, t, cam, vw, vh); }
+    const at = here(), items = houses.map(b => ({ y: b.y, f: () => { g.save(); g.translate(b.x, b.y); const age = (performance.now() - pop.at) / 1000, q = pop.id === b.id && squash(age); if (q) { burst(g, age, b.w, b.h); g.scale(...q); } building(g, b.id, k, b === EARTH ? trip.at : null); if (b === BOARD) { const n = pics.length, u = performance.now() / 5000, i = calm.matches ? 0 : Math.floor(u); live.photo(g, pics[i % n], pics[(i + 1) % n], calm.matches || n < 2 ? 0 : Math.max(0, (u % 1 - .86) / .14)); } else if (b === EARTH) live.earth(g, trip.text); else live[b.id](g, t); if (awake) g.translate(0, Math.sin(t * 2.4 + b.x) * (b.id === goal ? 6 : 2.5)); label(g, b, b === at || b.id === goal); g.restore(); } }));
     for (const p of champs) { const s = STAND[p.jersey]; items.push({ y: Math.max(s.y, BUILDINGS[1].y + 1), f: () => { g.save(); g.translate(s.x, s.y); champion(g, p); g.restore(); } }); }
+    if (awake) items.push({ y: me.y - 1, f: () => life.ground(g) });
     items.push({ y: me.y, f: () => { g.save(); g.translate(me.x, me.y); g.scale(1.2, 1.2); rider(g, face, flip, spin, look); if (look.level != null) tag(g, look.level); g.restore(); } });
-    for (const o of trees) if (o.y > me.y && o.y - me.y < 100 && Math.abs(o.x - me.x) < 60) items.push({ y: o.y, f: () => tree(g, o) }); // 라이더 앞에 있는 나무
+    for (const o of wind) if (o.x > cam.x - 50 && o.x < cam.x + vw + 50 && o.y > cam.y - 10 && o.y < cam.y + vh + 110) items.push({ y: o.y, f: () => awake ? sway(g, o, t, k > 2 ? 3 : k > 1.2 ? 2 : 1.5) : tree(g, o) });
+    for (const o of trees) if (!wind.has(o) && o.y > me.y && o.y - me.y < 100 && Math.abs(o.x - me.x) < 60) items.push({ y: o.y, f: () => tree(g, o) }); // 라이더 앞에 있는 나무
     items.sort((a, b) => a.y - b.y).forEach(i => i.f());
+    if (awake) life.air(g, t, cam, vw, vh);
     if (touch?.drag) { // 손가락을 댄 자리와 미는 방향
       g.save(); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.globalAlpha = .22; oval(g, '#1b2b38', touch.x, touch.y, 46); g.globalAlpha = .75; g.strokeStyle = C.cream; g.lineWidth = 2; g.beginPath(); g.arc(touch.x, touch.y, 46, 0, TAU); g.stroke();
       const d = Math.hypot(touch.dx, touch.dy) || 1, r = Math.min(d, 34) / d; oval(g, C.gold, touch.x + touch.dx * r, touch.y + touch.dy * r, 18); g.restore();
@@ -97,12 +104,15 @@ export const createVillage = (canvas, { onArrive, onMove }) => {
     }
     const b = here(); if (!b) opened = null; else if (!path && !dx && !dy && !swipe && opened !== b.id) arrive(b); // 직접 몰고 와서 멈췄을 때
   };
-  const loop = now => { if (!running) return; const dt = Math.min(.05, (now - last) / 1000); last = now; update(dt); aim(Math.min(1, dt * 6)); frame(); if (running) requestAnimationFrame(loop); };
+  const loop = now => { if (!running) return; const dt = Math.min(.05, (now - last) / 1000); const lag = now - last; last = now; const was = me; update(dt); if (!calm.matches) life.move(me, dt, dist(was, me), face, flip);
+    if (fine > 1.25 && lag < 400) { slow = slow * .97 + (lag > 27 ? .03 : 0); if (slow > .7) { fine = fine > 1.5 ? 1.5 : 1.25; slow = 0; resize(); } } // 계속 느리면 선명도를 두 단계까지 낮추고 구름 그림자를 빼서 움직임을 지킨다
+    const b = goal && houses.find(h => h.id === goal); if (b && pop.near !== goal && dist(me, b.door) < 130) { bounce(goal); pop.near = goal; } // 도착하기 직전에 건물이 반긴다
+    aim(Math.min(1, dt * 6)); frame(); if (running) requestAnimationFrame(loop); };
   const goTo = id => {
     const b = houses.find(h => h.id === id); if (!b) return; keys.clear(); onMove?.();
     if (dist(me, b.door) < 20) return arrive(b);
     if (calm.matches) { me = { ...b.door }; aim(1); return arrive(b); }
-    goal = id; path = route(me, id, admin); speed = speedFor(length(me, path));
+    bounce(id); goal = id; path = route(me, id, admin); speed = speedFor(length(me, path));
   };
   const tap = (x, y) => { // 짧게 누르기: 건물이면 자동으로 달려가고, 땅이면 그 자리로
     const p = { x: x / zoom + cam.x, y: y / zoom + cam.y };
@@ -121,6 +131,11 @@ export const createVillage = (canvas, { onArrive, onMove }) => {
     const d = Math.hypot(touch.dx, touch.dy); if (!touch.drag && d > 12) { touch.drag = true; onMove?.(); }
     if (d > 60) { const k = 1 - 60 / d; touch.x += touch.dx * k; touch.y += touch.dy * k; touch.dx = x - touch.x; touch.dy = y - touch.y; } // 기준점이 따라와서 방향을 바꾸면 바로 돈다
   });
+  let over = null; // 마우스를 올린 건물도 튀어서 누를 수 있다는 것을 알려 준다
+  canvas.addEventListener('pointermove', e => {
+    if (e.pointerType !== 'mouse' || touch || !running) return; const [x, y] = at(e), p = { x: x / zoom + cam.x, y: y / zoom + cam.y }, id = houses.find(h => Math.abs(p.x - h.x) < h.w / 2 + 12 && p.y < h.y + 12 && p.y > h.y - h.h - 50)?.id || null;
+    if (id !== over) { over = id; canvas.style.cursor = id ? 'pointer' : ''; if (id && !goal) bounce(id); }
+  });
   canvas.addEventListener('pointerup', e => { if (touch?.id !== e.pointerId) return; const t = touch; touch = null; if (!t.drag) tap(t.x, t.y); });
   for (const type of ['pointercancel', 'lostpointercapture']) canvas.addEventListener(type, e => { if (touch?.id === e.pointerId) touch = null; });
   canvas.addEventListener('contextmenu', e => e.preventDefault());
@@ -137,7 +152,7 @@ export const createVillage = (canvas, { onArrive, onMove }) => {
     setChampions(list) { champs = list; if (running) frame(); },
     setTrip(km, text) { trip = { at: place(km), text }; if (running) frame(); },
     home() { me = { ...START }; face = 'up'; flip = false; path = goal = opened = null; },
-    start() { if (running) return; running = true; if (!trees.length) trees = plant(pts); keys.clear(); resize(); last = performance.now(); requestAnimationFrame(loop); },
+    start() { if (running) return; running = true; slow = 0; life.clear(); if (!trees.length) trees = plant(pts); keys.clear(); resize(); last = performance.now(); requestAnimationFrame(loop); },
     stop() { running = false; keys.clear(); path = goal = touch = null; },
     get state() { return { x: me.x, y: me.y, goal, opened, running, zoom, cam: { ...cam } }; },
   };
