@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { weekStart, range, score, certPoint, rank, parseCapture, thursday } from '../core.js';
+import { weekStart, range, score, certPoint, rank, parseCapture, thursday, levelOf, lookFor, laps, nextStop, STOPS, LAP } from '../core.js';
 
 test('한국 시간 월요일 0시에 주가 바뀜', () => {
   assert.equal(weekStart(new Date('2027-01-03T14:59:59Z')), '2026-12-28'); // 일 23:59
@@ -31,4 +31,15 @@ test('실제 스트라바 화면(영문)의 인식 글자', () => {
   assert.deepEqual(parseCapture(text, '2026-12-28'), { km: 51.77, m: 565, period: 'current' });
   // 고도를 못 읽었을 때 시간(53m)이나 그래프 눈금으로 채우지 않는다
   assert.deepEqual(parseCapture(text.replace('51.77km 565m', ''), '2026-12-28'), { km: null, m: null, period: 'current' });
+});
+
+test('레벨은 100점마다 하나, 잠긴 꾸미기는 벗김', () => {
+  assert.deepEqual([0, 99, 99.9, 100, 3000, 10000].map(levelOf), [0, 0, 0, 1, 30, 100]);
+  assert.deepEqual(lookFor({ bike: 'gold', helmet: 'red', flag: true, wheel: true, cape: true }, 20), { bike: 'white', helmet: 'red', flag: true, wheel: false, cape: false });
+  assert.equal(lookFor(undefined, 100).cape, false);
+});
+test('지구종주 바퀴 수와 다음 도시', () => {
+  assert.deepEqual([0, 400, 16831.5, LAP - .1, LAP, LAP * 2.5].map(laps), ['0.000', '0.009', '0.42', '0.99', '1.00', '2.50']);
+  assert.deepEqual(STOPS.map(s => s.at), STOPS.map(s => s.at).toSorted((a, b) => a - b));
+  assert.equal(nextStop(0).name, '베이징'); assert.equal(nextStop(LAP - 1).name, '서울'); assert.equal(nextStop(LAP).name, '베이징');
 });

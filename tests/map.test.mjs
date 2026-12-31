@@ -4,7 +4,7 @@ import { START, BUILDINGS, buildingsFor, roadFor, route, length, speedFor, walka
 
 test('건물 순서와 관리자 숙소 표시', () => {
   assert.deepEqual(BUILDINGS.map(b => b.name), ['인증센터', '칭찬의 광장', '랭킹 확인소', '관리자 숙소']);
-  assert.ok(!buildingsFor(false).some(b => b.id === 'admin') && buildingsFor(true).length === 5);
+  assert.ok(!buildingsFor(false).some(b => b.id === 'admin') && buildingsFor(true).length === 6);
   assert.ok(roadFor(false).length < roadFor(true).length);
 });
 test('어디서 출발해도 문 앞에 3초 안에 도착', () => {

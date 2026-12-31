@@ -24,6 +24,26 @@ export const rank = rows => {
   return list;
 };
 
+// ── 레벨과 꾸미기. 데이터베이스(supabase/level.sql)와 같은 규칙 ──
+export const levelOf = points => Math.floor(Math.round(points * 10) / 1000);
+export const ITEMS = {
+  bike: [['white', 0, '흰 자전거'], ['red', 5, '빨간 자전거'], ['blue', 5, '파란 자전거'], ['mint', 5, '민트 자전거'], ['gold', 50, '황금 자전거']],
+  helmet: [['white', 0, '흰 헬멧'], ['red', 10, '빨간 헬멧'], ['blue', 10, '파란 헬멧'], ['black', 10, '검은 헬멧']],
+  flag: [[false, 0, '깃발 없음'], [true, 20, '펄럭이는 깃발']],
+  wheel: [[false, 0, '기본 바퀴'], [true, 30, '무지개 바퀴']],
+  cape: [[false, 0, '망토 없음'], [true, 100, '전설의 망토']],
+};
+export const PLAIN = { bike: 'white', helmet: 'white', flag: false, wheel: false, cape: false };
+export const lookFor = (look, level) => Object.fromEntries(Object.entries(ITEMS).map(([k, list]) => [k, (list.find(i => i[0] === look?.[k] && i[1] <= level) || list[0])[0]])); // 아직 못 쓰는 꾸미기는 벗긴다
+export const JERSEYS = { yellow: '노란 저지', polka: '물방울 저지', pink: '분홍 저지' };
+
+// ── 지구종주. 적도 한 바퀴 거리를 경도 360도로 나누어 도시까지의 거리를 정한다 ──
+export const LAP = 40075;
+export const STOPS = [['서울', 127, 37.6], ['베이징', 116.4, 39.9], ['하노이', 105.8, 21], ['델리', 77.2, 28.6], ['두바이', 55.3, 25.2], ['이스탄불', 29, 41], ['파리', 2.3, 48.9], ['리스본', -9.1, 38.7], ['뉴욕', -74, 40.7], ['덴버', -105, 39.7], ['샌프란시스코', -122.4, 37.8], ['호놀룰루', -157.9, 21.3], ['도쿄', 139.7, 35.7]]
+  .map(([name, lon, lat]) => ({ name, lon, lat, at: Math.round((127 - lon + 360) % 360 / 360 * LAP) }));
+export const laps = km => { const n = km / LAP, d = n < .1 ? 3 : 2; return (Math.floor(n * 10 ** d) / 10 ** d).toFixed(d); }; // 아직 못 간 거리를 올려 적지 않는다
+export const nextStop = km => { const d = km % LAP, s = STOPS.find(s => s.at > d); return s ? { name: s.name, left: s.at - d } : { name: '서울', left: LAP - d }; };
+
 const num = s => Number(s.replace(/,/g, ''));
 // OCR 결과에서 거리·고도·기간을 추정. 못 찾은 값은 null.
 export const parseCapture = (text, week = weekStart()) => {
