@@ -169,12 +169,13 @@ const cheer = () => {
   try { old = JSON.parse(localStorage.getItem(key)); localStorage.setItem(key, JSON.stringify(now)); } catch { return; }
   if (!old || (now.level <= old.level && now.lap <= old.lap)) return;
   const got = Object.values(ITEMS).flat().filter(([, need]) => need > old.level && need <= now.level).map(i => i[2]), text = [];
-  if (now.level > old.level) text.push(got.length ? `새 꾸미기가 열렸습니다: ${got.join(', ')}` : '꾸준함이 쌓이고 있습니다. 계속 달려 봅시다!');
+  if (now.level > old.level) text.push(got.length ? `이제 내 라이더를 새롭게 꾸밀 수 있습니다. 새로 고를 수 있는 것: ${got.join(', ')}` : '꾸준함이 쌓이고 있습니다. 계속 달려 봅시다!');
   if (now.lap > old.lap) text.unshift(`우리가 함께 지구 ${now.lap}바퀴를 완주했습니다!`);
   $('cheert').textContent = now.level > old.level ? `레벨 업! Lv.${now.level}` : '지구 한 바퀴 완주!'; $('cheerp').textContent = text.join(' ');
-  portrait($('cheerpic'), lookOf(r), 'up', 150, 160); $('cheer').showModal();
+  portrait($('cheerpic'), lookOf(r), 'up', 150, 160); $('cheergo').hidden = !got.length; $('cheer').showModal();
 };
 $('cheerok').onclick = () => $('cheer').close();
+$('cheergo').onclick = () => { $('cheer').close(); open('me'); };
 
 // ── 마을과 건물 ──
 const village = createVillage($('map'), { onArrive: id => open(id, true), onMove: () => { $('hint').hidden = true; } });
@@ -188,7 +189,7 @@ const gate = on => { $('gate').hidden = !on; $('home').hidden = on; };
 const open = run(async (id, rode) => {
   if (!me || $('panel').open || (id === 'admin' && !me.isAdmin)) return;
   village.stop(); toast('');
-  $('ptitle').textContent = id === 'me' ? '내 라이더' : SPOTS.find(b => b.id === id).name;
+  $('ptitle').textContent = id === 'me' ? '내 라이더 꾸미기' : SPOTS.find(b => b.id === id).name;
   for (const s of document.querySelectorAll('[data-panel]')) s.hidden = s.dataset.panel !== id;
   if (id === 'cert') { drawMine(); gate(rode); }
   $('panel').showModal(); $('panel').scrollTop = 0;
@@ -303,7 +304,7 @@ $('auth').onsubmit = run(async e => {
   e.preventDefault();
   const f = e.target, up = e.submitter?.value === 'up';
   const nickname = f.nickname.value.trim();
-  if (!nicknameOk(nickname)) throw new Error('아이디는 한글·영문·숫자 2~10자입니다.');
+  if (!nicknameOk(nickname)) throw new Error('세싸 아이디는 한글, 영문, 숫자, 밑줄(_)로 2~10자만 쓸 수 있습니다.');
   if (up && !f.invite.value.trim()) throw new Error('가입하려면 초대코드를 입력하세요.');
   await api[up ? 'signUp' : 'signIn'](nickname, f.password.value, f.invite.value.trim());
   f.reset(); toast(''); await refresh();

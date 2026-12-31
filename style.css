@@ -139,3 +139,4 @@ figcaption{padding-top:8px;text-align:center}
 #cheer{text-align:center}#cheerpic{display:block;margin:0 auto 8px;border-radius:14px;background:#a9c37e}#cheer h2{font-size:30px}#cheer button{width:100%}
 @media (max-width:379px){#village #level i{display:none}}
 @media (max-width:799px){.ranks .lv{display:block;margin:0}#level small{display:none}#level i{width:44px}#lapbig{font-size:21px}#stat{flex-wrap:nowrap;gap:6px}#village #lap{flex:1;padding:4px 6px;font-size:13px;white-space:nowrap}}
+#auth .tip{margin:-2px 0 4px}
