@@ -62,11 +62,7 @@ body.play{overflow:hidden}
 #hello{flex:1 1 0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:right;font-size:14px}
 #village nav{display:flex;gap:6px;width:100%;overflow-x:auto}
 #village nav button{flex:none;background:#1f5f73;color:#fff}
-#hint{position:absolute;left:12px;bottom:calc(20px + env(safe-area-inset-bottom));margin:0;max-width:calc(100% - 200px);padding:8px 14px;border-radius:14px;background:#1b2b38d9;color:var(--cream);font-size:15px;word-break:keep-all;pointer-events:none}
-#pad{position:absolute;right:12px;bottom:calc(14px + env(safe-area-inset-bottom));display:grid;grid-template:repeat(3,50px)/repeat(3,50px)}
-#pad button{touch-action:none;padding:0;min-height:0;border:0;border-radius:12px;background:#f8e3b8e0;color:var(--ink);font-size:18px;-webkit-touch-callout:none}
-#pad button:active{background:var(--gold)}
-[data-dir=up]{grid-area:1/2}[data-dir=left]{grid-area:2/1}[data-dir=right]{grid-area:2/3}[data-dir=down]{grid-area:3/2}
+#hint{position:absolute;left:12px;bottom:calc(20px + env(safe-area-inset-bottom));margin:0;max-width:calc(100% - 24px);padding:8px 14px;border-radius:14px;background:#1b2b38d9;color:var(--cream);font-size:15px;word-break:keep-all;pointer-events:none}
 
 /* 건물 안 */
 #panel{width:min(520px,calc(100% - 20px));max-height:calc(100dvh - 32px);padding:0 16px 20px;overflow:auto;overscroll-behavior:contain}
@@ -97,15 +93,12 @@ body.play{overflow:hidden}
   #village h1{font-size:32px}
   #village nav{width:auto;order:-1}#village h1{order:-2;margin-right:12px}
 }
-@media (hover:hover) and (pointer:fine) and (min-width:800px){#pad{display:none}#hint{left:50%;translate:-50%}}
+@media (hover:hover) and (pointer:fine) and (min-width:800px){.finger{display:none}#hint{left:50%;translate:-50%}}
 @media (min-width:800px){.tabs{display:none}.cols{grid-template-columns:3fr 2fr;gap:24px}}
 @media (max-width:799px){.cols>section:not(.on){display:none}.ranks{font-size:12px}}
 @media (prefers-reduced-motion:reduce){#splash{transition:none}#splash img{animation:none}}
 
 /* 라이딩 사진 */
-#thumb{position:absolute;left:10px;top:calc(172px + env(safe-area-inset-top));width:112px;min-height:0;padding:5px;border:0;border-radius:10px;background:var(--cream);color:var(--ink);box-shadow:0 4px 12px #0006;font:13px "Gowun Dodum",sans-serif}
-#thumb img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:6px;margin-bottom:3px}
-@media (min-width:800px){#thumb{display:none}}
 #panel:has([data-panel=photo]:not([hidden])){width:min(860px,calc(100% - 20px))}
 figure{margin:0 0 12px}#shot{display:block;width:100%;max-height:66dvh;object-fit:contain;background:var(--ink);border-radius:8px}
 figcaption{padding-top:8px;text-align:center}
@@ -142,3 +135,6 @@ figcaption{padding-top:8px;text-align:center}
 #auth .tip{margin:-2px 0 4px}
 #nextitem{padding:8px 12px;border-radius:10px;background:#ffe89a}
 #closet small{display:block;font-size:12px;line-height:1.2}
+@media not all and (hover:hover) and (pointer:fine){.mouse{display:none}}
+@media (hover:hover) and (pointer:fine) and (max-width:799px){.mouse{display:none}}
+@media (max-width:379px){#village h1{font-size:18px}#village header .music,#logout{padding:4px 8px;font-size:13px}}

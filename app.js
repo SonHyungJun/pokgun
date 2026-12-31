@@ -1,10 +1,10 @@
-import { connect, demo } from './backend.js?v=9';
-import { kst, weekStart, addDays, thursday, rank, parseCapture, nicknameOk, HEART_START, HEART_LIMIT, ITEMS, JERSEYS, STOPS, LAP, laps, nextStop } from './core.js?v=9';
-import { recordsToExcel } from './excel.js?v=9';
-import { start, stop, playing, setTrack } from './music.js?v=9';
-import { createVillage, portrait } from './village.js?v=9';
-import { globe, place } from './earth.js?v=9';
-import { SPOTS } from './map.js?v=9';
+import { connect, demo } from './backend.js?v=10';
+import { kst, weekStart, addDays, thursday, rank, parseCapture, nicknameOk, HEART_START, HEART_LIMIT, ITEMS, JERSEYS, STOPS, LAP, laps, nextStop } from './core.js?v=10';
+import { recordsToExcel } from './excel.js?v=10';
+import { start, stop, playing, setTrack } from './music.js?v=10';
+import { createVillage, portrait } from './village.js?v=10';
+import { globe, place } from './earth.js?v=10';
+import { SPOTS } from './map.js?v=10';
 
 const $ = id => document.getElementById(id);
 const km = v => `${(Math.round(v * 100) / 100).toLocaleString('ko-KR')}km`;
@@ -213,14 +213,9 @@ const KEYS = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 
 addEventListener('keydown', e => { if (KEYS[e.key] && !$('village').hidden && !$('panel').open && !e.target.closest('input,select')) { e.preventDefault(); village.press(KEYS[e.key], true); } });
 addEventListener('keyup', e => { if (KEYS[e.key]) village.press(KEYS[e.key], false); });
 addEventListener('blur', () => Object.values(KEYS).forEach(d => village.press(d, false)));
-for (const b of document.querySelectorAll('[data-dir]')) {
-  b.onpointerdown = e => { b.setPointerCapture(e.pointerId); village.press(b.dataset.dir, true); };
-  b.onpointerup = b.onpointercancel = b.onlostpointercapture = () => village.press(b.dataset.dir, false);
-  b.oncontextmenu = e => e.preventDefault();
-}
 
 // ── 음악과 라이딩 사진 ──
-let media = [], shot = 0, turn;
+let media = [], shot = 0;
 const photos = () => media.filter(m => m.kind === 'photo');
 const picture = url => new Promise(done => { const im = new Image(); im.onload = () => done(im); im.onerror = () => done(null); im.src = url; });
 const useMedia = async () => {
@@ -229,9 +224,6 @@ const useMedia = async () => {
   const loaded = (await Promise.all(list.map(p => picture(p.url)))).filter(Boolean);
   if (mine !== media) return;
   village.setPhotos(loaded);
-  let i = 0; const img = $('thumb').querySelector('img'), step = () => { img.src = loaded[i++ % loaded.length].src; };
-  clearInterval(turn); $('thumb').hidden = !loaded.length;
-  if (loaded.length) { step(); if (loaded.length > 1 && !matchMedia('(prefers-reduced-motion:reduce)').matches) turn = setInterval(step, 5000); }
 };
 const settle = () => { settled = true; autoMusic(); };
 const loadMedia = async () => { media = await api.media(); await useMedia(); };
@@ -242,7 +234,7 @@ const drawShot = () => {
   if (p) { $('shot').src = p.url; $('shot').alt = p.title || '회원이 찍은 라이딩 사진'; $('count').textContent = `${shot + 1} / ${list.length}`; }
 };
 const flip = n => { shot = (shot + n + photos().length) % photos().length; drawShot(); };
-$('prev').onclick = () => flip(-1); $('next').onclick = () => flip(1); $('thumb').onclick = () => open('photo');
+$('prev').onclick = () => flip(-1); $('next').onclick = () => flip(1);
 const drawMedia = () => {
   const button = (text, cls, act) => { const b = document.createElement('button'); b.type = 'button'; b.className = cls; b.textContent = text; b.onclick = run(async () => { b.disabled = true; try { await act(); } finally { b.disabled = false; } }); return b; };
   const item = (name, ...rest) => { const li = document.createElement('li'), s = document.createElement('span'); s.textContent = name; li.append(...rest.filter(x => x.tagName === 'IMG'), s, ...rest.filter(x => x.tagName !== 'IMG')); return li; };

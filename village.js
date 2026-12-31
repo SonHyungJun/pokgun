@@ -1,6 +1,6 @@
 // 포스터풍 자전거 마을을 캔버스에 그리고, 라이더를 움직인다
-import { W, H, START, BUILDINGS, BOARD, EARTH, SPOTS, STAND, river, roadFor, buildingsFor, walkable, route, length, speedFor, dist, nearest } from './map.js?v=9';
-import { globe, place } from './earth.js?v=9';
+import { W, H, START, BUILDINGS, BOARD, EARTH, SPOTS, STAND, river, roadFor, buildingsFor, walkable, route, length, speedFor, dist, nearest } from './map.js?v=10';
+import { globe, place } from './earth.js?v=10';
 
 const C = { ink: '#1b2b38', cream: '#f8e3b8', gold: '#fdd017', teal: '#1f5f73', red: '#c8452f', wood: '#8a5a35' };
 const TAU = Math.PI * 2;
@@ -178,14 +178,14 @@ export const portrait = (canvas, look, dir = 'up', w = 96, h = 96) => {
 export const createVillage = (canvas, { onArrive, onMove }) => {
   const g = canvas.getContext('2d'), calm = matchMedia('(prefers-reduced-motion:reduce)'), keys = new Set();
   let admin = false, pts = roadFor(false), houses = buildingsFor(false), trees = [], scene = null, zoom = 1, cam = { x: 0, y: 0 }, dpr = 1;
-  let me = { ...START }, face = 'up', flip = false, spin = 0, path = null, goal = null, speed = 0, opened = null, running = false, last = 0, pics = [], look = {}, trip = { at: place(0), text: '0바퀴' }, champs = [];
+  let me = { ...START }, face = 'up', flip = false, spin = 0, path = null, goal = null, speed = 0, opened = null, running = false, last = 0, pics = [], look = {}, trip = { at: place(0), text: '0바퀴' }, champs = [], touch = null; // touch: 화면에 댄 손가락 { id, x, y, dx, dy, drag }
 
   const plant = () => {
     const r = rnd(97); trees = [];
     for (let i = 0; i < 900 && trees.length < 120; i++) {
       const t = { x: r() * W, y: 525 + r() * (H - 540), s: .75 + r() * .55, k: r() > .4 };
       if (dist(pts[nearest(pts, t)], t) < 62 || dist(river[nearest(river, t)], t) < 50) continue;
-      if (SPOTS.some(b => Math.abs(t.x - b.x) < b.w / 2 + 34 && t.y > b.y - b.h - 20 && t.y < b.y + 80) || (t.x > 780 && t.x < 1000 && t.y > 1150 && t.y < 1290) || (t.x > 770 && t.x < 950 && t.y > 860 && t.y < 1130)) continue;
+      if (SPOTS.some(b => Math.abs(t.x - b.x) < b.w / 2 + 34 && t.y > b.y - b.h - 20 && t.y < b.y + 80) || (t.x > 700 && t.x < 1000 && Math.abs(t.y - 25 - (1222 + (t.x - 735) * .72)) < 75) || (t.x > 770 && t.x < 950 && t.y > 860 && t.y < 1130)) continue;
       if (Object.values(STAND).some(s => Math.abs(t.x - s.x) < 62 && t.y > s.y - 100 && t.y < s.y + 70)) continue;
       if (trees.some(o => dist(o, t) < 34)) continue;
       trees.push(t);
@@ -194,7 +194,7 @@ export const createVillage = (canvas, { onArrive, onMove }) => {
   };
   const paint = () => { // 움직이지 않는 풍경은 한 번만 그려 둔다
     const k = Math.min(zoom * dpr, 2880 / H); scene = document.createElement('canvas'); scene.width = Math.ceil(W * k); scene.height = Math.ceil(H * k);
-    const c = scene.getContext('2d'); c.scale(k, k); mountains(c); ground(c); water(c); c.lineCap = 'round'; for (const [col, w] of [['#b39c69', 34], ['#cdb988', 26]]) { c.strokeStyle = col; c.lineWidth = w; c.beginPath(); c.moveTo(800, 1185); c.quadraticCurveTo(890, 1215, BOARD.door.x + 20, BOARD.door.y); c.moveTo(790, 1105); c.quadraticCurveTo(858, 985, EARTH.door.x + 15, EARTH.door.y); c.stroke(); }
+    const c = scene.getContext('2d'); c.scale(k, k); mountains(c); ground(c); water(c); c.lineCap = 'round'; for (const [col, w] of [['#b39c69', 34], ['#cdb988', 26]]) { c.strokeStyle = col; c.lineWidth = w; c.beginPath(); c.moveTo(735, 1222); c.quadraticCurveTo(845, 1335, BOARD.door.x + 20, BOARD.door.y); c.moveTo(790, 1105); c.quadraticCurveTo(858, 985, EARTH.door.x + 15, EARTH.door.y); c.stroke(); }
     road(c, pts, admin);
     c.save(); c.translate(START.x - 5, START.y + 48); for (let i = 0; i < 10; i++) for (let j = 0; j < 2; j++) box(c, (i + j) % 2 ? C.ink : '#fdfdf8', -24 + i * 4.8, j * 5, 4.8, 5); c.restore();
     trees.forEach(t => tree(c, t));
@@ -217,6 +217,10 @@ export const createVillage = (canvas, { onArrive, onMove }) => {
     items.push({ y: me.y, f: () => { g.save(); g.translate(me.x, me.y); g.scale(1.2, 1.2); rider(g, face, flip, spin, look); if (look.level != null) tag(g, look.level); g.restore(); } });
     for (const o of trees) if (o.y > me.y && o.y - me.y < 100 && Math.abs(o.x - me.x) < 60) items.push({ y: o.y, f: () => tree(g, o) }); // 라이더 앞에 있는 나무
     items.sort((a, b) => a.y - b.y).forEach(i => i.f());
+    if (touch?.drag) { // 손가락을 댄 자리와 미는 방향
+      g.save(); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.globalAlpha = .22; oval(g, '#1b2b38', touch.x, touch.y, 46); g.globalAlpha = .75; g.strokeStyle = C.cream; g.lineWidth = 2; g.beginPath(); g.arc(touch.x, touch.y, 46, 0, TAU); g.stroke();
+      const d = Math.hypot(touch.dx, touch.dy) || 1, r = Math.min(d, 34) / d; oval(g, C.gold, touch.x + touch.dx * r, touch.y + touch.dy * r, 18); g.restore();
+    }
     for (const p of champs) { const s = STAND[p.jersey]; g.save(); g.translate(s.x, s.y); plate(g, p); g.restore(); } // 아이디는 다른 그림에 가리지 않게 맨 위에
   };
   const turn = (dx, dy) => { if (Math.abs(dx) > Math.abs(dy) * .75) { face = 'side'; flip = dx < 0; } else { face = dy < 0 ? 'up' : 'down'; flip = false; } };
@@ -228,7 +232,9 @@ export const createVillage = (canvas, { onArrive, onMove }) => {
   const arrive = b => { path = goal = null; opened = b.id; frame(); onArrive(b.id); };
   const update = dt => {
     const dx = keys.has('right') - keys.has('left'), dy = keys.has('down') - keys.has('up');
+    const pull = touch?.drag ? Math.hypot(touch.dx, touch.dy) : 0, swipe = pull > 8; // 살짝 밀면 천천히, 많이 밀면 빠르게
     if (dx || dy) { path = goal = null; const n = 215 * dt / Math.hypot(dx, dy); step(dx * n, dy * n, true); }
+    else if (swipe) { path = goal = null; const n = Math.min(1, .3 + pull / 60) * 270 * dt / pull; step(touch.dx * n, touch.dy * n, true); }
     else if (path) {
       let left = speed * dt;
       while (path?.length && left > 0) {
@@ -239,7 +245,7 @@ export const createVillage = (canvas, { onArrive, onMove }) => {
       }
       if (!path?.length) { const b = houses.find(h => h.id === goal); path = goal = null; if (b) return arrive(b); }
     }
-    const b = here(); if (!b) opened = null; else if (!path && !dx && !dy && opened !== b.id) arrive(b); // 직접 몰고 와서 멈췄을 때
+    const b = here(); if (!b) opened = null; else if (!path && !dx && !dy && !swipe && opened !== b.id) arrive(b); // 직접 몰고 와서 멈췄을 때
   };
   const loop = now => { if (!running) return; const dt = Math.min(.05, (now - last) / 1000); last = now; update(dt); aim(Math.min(1, dt * 6)); frame(); if (running) requestAnimationFrame(loop); };
   const goTo = id => {
@@ -248,13 +254,26 @@ export const createVillage = (canvas, { onArrive, onMove }) => {
     if (calm.matches) { me = { ...b.door }; aim(1); return arrive(b); }
     goal = id; path = route(me, id, admin); speed = speedFor(length(me, path));
   };
-  canvas.addEventListener('pointerdown', e => {
-    const r = canvas.getBoundingClientRect(), p = { x: (e.clientX - r.left) / zoom + cam.x, y: (e.clientY - r.top) / zoom + cam.y };
+  const tap = (x, y) => { // 짧게 누르기: 건물이면 자동으로 달려가고, 땅이면 그 자리로
+    const p = { x: x / zoom + cam.x, y: y / zoom + cam.y };
     const b = houses.find(h => Math.abs(p.x - h.x) < h.w / 2 + 12 && p.y < h.y + 12 && p.y > h.y - h.h - 50);
     if (b) return goTo(b.id);
     if (champs.some(({ jersey }) => { const s = STAND[jersey]; return Math.abs(p.x - s.x) < 34 && p.y < s.y + 32 && p.y > s.y - 78; })) return goTo('plaza');
     onMove?.(); goal = null; path = [p]; speed = 260;
+  };
+  const at = e => { const r = canvas.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+  canvas.addEventListener('pointerdown', e => {
+    if (touch || !running || e.button) return; const [x, y] = at(e);
+    touch = { id: e.pointerId, x, y, dx: 0, dy: 0, drag: false }; canvas.setPointerCapture(e.pointerId);
   });
+  canvas.addEventListener('pointermove', e => {
+    if (touch?.id !== e.pointerId) return; const [x, y] = at(e); touch.dx = x - touch.x; touch.dy = y - touch.y;
+    const d = Math.hypot(touch.dx, touch.dy); if (!touch.drag && d > 12) { touch.drag = true; onMove?.(); }
+    if (d > 60) { const k = 1 - 60 / d; touch.x += touch.dx * k; touch.y += touch.dy * k; touch.dx = x - touch.x; touch.dy = y - touch.y; } // 기준점이 따라와서 방향을 바꾸면 바로 돈다
+  });
+  canvas.addEventListener('pointerup', e => { if (touch?.id !== e.pointerId) return; const t = touch; touch = null; if (!t.drag) tap(t.x, t.y); });
+  for (const type of ['pointercancel', 'lostpointercapture']) canvas.addEventListener(type, e => { if (touch?.id === e.pointerId) touch = null; });
+  canvas.addEventListener('contextmenu', e => e.preventDefault());
   addEventListener('resize', () => running && resize());
   new ResizeObserver(() => running && resize()).observe(canvas);
   document.fonts?.load('19px "Black Han Sans"', '인증센터').then(() => running && frame()).catch(() => {});
@@ -269,7 +288,7 @@ export const createVillage = (canvas, { onArrive, onMove }) => {
     setTrip(km, text) { trip = { at: place(km), text }; if (running) frame(); },
     home() { me = { ...START }; face = 'up'; flip = false; path = goal = opened = null; },
     start() { if (running) return; running = true; if (!trees.length) plant(); keys.clear(); resize(); last = performance.now(); requestAnimationFrame(loop); },
-    stop() { running = false; keys.clear(); path = goal = null; },
+    stop() { running = false; keys.clear(); path = goal = touch = null; },
     get state() { return { x: me.x, y: me.y, goal, opened, running, zoom, cam: { ...cam } }; },
   };
 };

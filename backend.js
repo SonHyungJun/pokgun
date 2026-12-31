@@ -1,5 +1,5 @@
 import { SUPABASE_URL, SUPABASE_KEY, EMAIL_DOMAIN } from './config.js';
-import { weekStart, range, thursday, emailFor, addDays, certPoint, levelOf, lookFor, PLAIN, HEART_START, HEART_LIMIT } from './core.js?v=9';
+import { weekStart, range, thursday, emailFor, addDays, certPoint, levelOf, lookFor, PLAIN, HEART_START, HEART_LIMIT } from './core.js?v=10';
 
 export const demo = !SUPABASE_URL || !SUPABASE_KEY;
 
