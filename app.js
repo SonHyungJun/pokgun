@@ -1,5 +1,6 @@
-import { connect, demo } from './backend.js';
-import { weekStart, addDays, thursday, rank, parseCapture, nicknameOk } from './core.js';
+import { connect, demo } from './backend.js?v=4';
+import { kst, weekStart, addDays, thursday, rank, parseCapture, nicknameOk } from './core.js';
+import { recordsToExcel } from './excel.js?v=4';
 import { toggle } from './music.js?v=3';
 
 const $ = id => document.getElementById(id);
@@ -45,7 +46,7 @@ const drawRank = async () => {
   if (want !== `${$('kind').value} ${$('key').value}`) return;
   $('ranks').replaceChildren(...list.map(r => tr(
     [r.place, r.nickname, `${r.count}회`, km(r.km), meters(r.m), r.score.toLocaleString('ko-KR')], r.nickname === me.nickname ? 'me' : '')));
-  if (!list.length) $('ranks').append(empty(6, '아직 인증한 폭군이 없습니다.'));
+  if (!list.length) $('ranks').append(empty(6, '아직 인증한 제왕이 없습니다.'));
 };
 
 const drawAdmin = async () => {
@@ -154,7 +155,7 @@ $('confirm').onsubmit = run(async e => {
     const old = (await api.myRecords()).find(r => r.week === capturedWeek);
     if (old && !confirm(`이번 주 기록을 덮어씁니다.\n기존: ${km(old.km)}, ${meters(old.m)}\n새 값: ${km(next.km)}, ${meters(next.m)}`)) return;
     await api.saveRecord(next);
-    close(); toast('인증 완료! 오늘의 폭군은 누구?'); fillKeys(); await refresh();
+    close(); toast('인증 완료! 오늘의 제왕은 누구?'); fillKeys(); await refresh();
   } finally { $('submit').disabled = false; }
 });
 
@@ -166,6 +167,28 @@ $('reset').onsubmit = run(async e => {
   await api.adminReset(e.target.nickname.value.trim(), e.target.password.value);
   e.target.reset(); toast('비밀번호를 바꿨습니다.');
 });
+
+$('excel').onclick = run(async () => {
+  $('excel').disabled = true;
+  try {
+    const list = await api.adminAll();
+    if (!list.length) { toast('아직 내려받을 기록이 없습니다.'); return; }
+    const a = document.createElement('a'), url = URL.createObjectURL(recordsToExcel(list));
+    a.href = url; a.download = `안장위의제왕_기록_${kst().toISOString().slice(0, 10)}.xlsx`;
+    a.click(); setTimeout(() => URL.revokeObjectURL(url), 60000);
+    toast(`기록 ${list.length}개를 엑셀로 내려받았습니다.`);
+  } finally { $('excel').disabled = false; }
+});
+$('clear').onclick = () => $('ask').showModal();
+$('no').onclick = () => $('ask').close();
+$('yes').onclick = run(async () => {
+  $('yes').disabled = $('no').disabled = true;
+  try {
+    const n = await api.adminClear();
+    await refresh(); toast(`전체 기록을 초기화했습니다. (${n}개 삭제)`);
+  } finally { $('yes').disabled = $('no').disabled = false; $('ask').close(); }
+});
+$('ask').oncancel = e => { if ($('yes').disabled) e.preventDefault(); }; // 지우는 중에는 닫지 않음
 
 $('demo').hidden = !demo;
 fillKeys();

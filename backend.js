@@ -41,6 +41,8 @@ function demoBackend() {
     },
     async adminRecords(week) { const d = load(); return d.records.filter(r => r.week === week).map(r => ({ ...r, nickname: d.users.find(u => u.id === r.userId).nickname })); },
     async adminDelete(userId, week) { const d = load(); d.records = d.records.filter(r => !(r.userId === userId && r.week === week)); save(d); },
+    async adminAll() { const d = load(); return d.records.map(r => ({ ...r, nickname: d.users.find(u => u.id === r.userId).nickname })); },
+    async adminClear() { const d = load(), n = d.records.length; d.records = []; save(d); return n; },
     async adminReset(nickname, password) { const d = load(), u = find(d, nickname); if (!u) throw new Error('없는 아이디입니다.'); u.password = password; save(d); },
     async captureUrl() { return null; },
   };
@@ -53,6 +55,14 @@ async function supabaseBackend() {
   const ok = ({ data, error }) => { if (error) throw new Error(error.message); return data; };
   const uid = async () => (await db.auth.getSession()).data.session?.user.id;
   const row = r => ({ userId: r.user_id, week: r.week_start, km: Number(r.distance_km), m: r.elevation_m, uploadedAt: r.uploaded_at, image: r.image_path, nickname: r.profiles?.nickname });
+  const allRecords = async () => { // 서버가 한 번에 최대 1000개만 주므로 나눠서 받는다
+    const out = [];
+    for (;;) {
+      const page = ok(await db.from('records').select('*,profiles(nickname)').order('week_start').order('user_id').range(out.length, out.length + 999));
+      if (!page.length) return out;
+      out.push(...page.map(row));
+    }
+  };
   return {
     async me() {
       const id = await uid(); if (!id) return null;
@@ -83,6 +93,14 @@ async function supabaseBackend() {
     async adminDelete(userId, week) {
       await db.storage.from('captures').remove([`${userId}/${week}.jpg`]);
       ok(await db.from('records').delete().eq('user_id', userId).eq('week_start', week));
+    },
+    adminAll: allRecords,
+    async adminClear() { // 캡처를 먼저 지워야 중간에 실패해도 다시 눌러 마저 지울 수 있다
+      const paths = (await allRecords()).map(r => r.image).filter(Boolean);
+      for (let i = 0; i < paths.length; i += 100) ok(await db.storage.from('captures').remove(paths.slice(i, i + 100)));
+      const { count, error } = await db.from('records').delete({ count: 'exact' }).gte('week_start', '1900-01-01');
+      if (error) throw new Error(error.message);
+      return count;
     },
     async adminReset(nickname, password) { ok(await db.rpc('admin_reset_password', { p_nickname: nickname, p_password: password })); },
     async captureUrl(path) { return ok(await db.storage.from('captures').createSignedUrl(path, 60)).signedUrl; },
