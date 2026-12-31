@@ -1,9 +1,10 @@
-import { connect, demo } from './backend.js?v=5';
-import { kst, weekStart, addDays, thursday, rank, parseCapture, nicknameOk, HEART_START, HEART_LIMIT } from './core.js?v=5';
-import { recordsToExcel } from './excel.js?v=5';
-import { start, stop, playing, setTrack } from './music.js?v=6';
-import { createVillage } from './village.js?v=5';
-import { BUILDINGS, BOARD } from './map.js?v=5';
+import { connect, demo } from './backend.js?v=7';
+import { kst, weekStart, addDays, thursday, rank, parseCapture, nicknameOk, HEART_START, HEART_LIMIT, ITEMS, JERSEYS, STOPS, LAP, laps, nextStop } from './core.js?v=7';
+import { recordsToExcel } from './excel.js?v=7';
+import { start, stop, playing, setTrack } from './music.js?v=7';
+import { createVillage, portrait } from './village.js?v=7';
+import { globe, place } from './earth.js?v=7';
+import { SPOTS } from './map.js?v=7';
 
 const $ = id => document.getElementById(id);
 const km = v => `${(Math.round(v * 100) / 100).toLocaleString('ko-KR')}km`;
@@ -60,6 +61,7 @@ const drawRank = async () => {
   if (want !== `${$('kind').value} ${$('key').value}`) return;
   $('ranks').replaceChildren(...list.map(r => tr(
     [r.place, r.nickname, `${r.count}회`, km(r.km), meters(r.m), r.hearts, r.score.toLocaleString('ko-KR')], r.nickname === me.nickname ? 'me' : '')));
+  for (const r of $('ranks').rows) badge(r.cells[1], r.cells[1].textContent);
   if (!list.length) $('ranks').append(empty(7, '아직 인증한 제왕이 없습니다.'));
 };
 
@@ -76,7 +78,7 @@ const drawAdmin = async () => {
       li.append(view, ' ');
     }
     const del = document.createElement('button'); del.type = 'button'; del.textContent = '삭제';
-    del.onclick = run(async () => { if (!confirm(`${r.nickname}의 ${span(week)} 기록을 삭제할까요?`)) return; await api.adminDelete(r.userId, week); await loadMine(); await drawAdmin(); });
+    del.onclick = run(async () => { if (!confirm(`${r.nickname}의 ${span(week)} 기록을 삭제할까요?`)) return; await api.adminDelete(r.userId, week); await loadMine(); await freshRiders(); await drawAdmin(); });
     li.append(del); return li;
   }));
   if (!list.length) $('alist').textContent = '이 주의 기록이 없습니다.';
@@ -93,19 +95,87 @@ const drawPlaza = async fresh => {
   $('left').textContent = `이번 주에 줄 수 있는 하트: ${left}개`;
   $('people').replaceChildren(...list.map(p => {
     const li = document.createElement('li'), who = document.createElement('div'), name = document.createElement('b'), info = document.createElement('span'), b = document.createElement('button'), own = p.userId === me.id;
-    name.textContent = own ? `${p.nickname} (나)` : p.nickname; info.textContent = `${km(p.km)}, ${meters(p.m)}`; who.append(name, info);
+    name.textContent = own ? `${p.nickname} (나)` : p.nickname; info.textContent = `${km(p.km)}, ${meters(p.m)}`; who.append(name, info); badge(name, p.nickname); const face = document.createElement('canvas'); face.className = 'face'; portrait(face, lookOf(byName(p.nickname)), 'side', 52, 52);
     b.type = 'button'; b.className = 'heart'; b.textContent = `${p.liked ? '♥' : '♡'} ${p.hearts}`; b.setAttribute('aria-pressed', p.liked);
     b.setAttribute('aria-label', own ? `내가 받은 하트 ${p.hearts}개` : `${p.nickname}에게 하트 ${p.liked ? '취소' : '주기'}, 지금 ${p.hearts}개`);
     b.disabled = own || (!p.liked && left <= 0);
     b.onclick = run(async () => {
       for (const x of $('people').querySelectorAll('button')) x.disabled = true;
-      try { await api.like(p.userId, !p.liked); toast(''); } finally { await drawPlaza(); }
+      try { await api.like(p.userId, !p.liked); stale = true; toast(''); } finally { await drawPlaza(); }
       [...$('people').children].find(x => x.dataset.id === p.userId)?.querySelector('button').focus();
     });
-    li.dataset.id = p.userId; li.append(who, b); return li;
+    li.dataset.id = p.userId; li.append(face, who, b); return li;
   }));
   if (!list.length) { const li = document.createElement('li'); li.textContent = '아직 이번 주에 인증한 회원이 없습니다. 첫 번째 주인공이 되어 보세요!'; $('people').append(li); }
 };
+
+// ── 레벨, 저지, 꾸미기, 지구종주 ──
+let riders = [], trip = null, stale = false; // stale: 하트처럼 점수가 바뀌는 일이 있었는지
+const byName = nickname => riders.find(r => r.nickname === nickname), byMe = () => riders.find(r => r.userId === me?.id);
+const lookOf = r => r ? { ...r.look, level: r.level, jersey: r.jerseys[0] } : {};
+const badge = (box, nickname) => {
+  const r = byName(nickname); if (!r) return;
+  const s = document.createElement('small'); s.className = 'lv'; s.textContent = `Lv.${r.level}`; box.append(s);
+  for (const j of r.jerseys) { const i = document.createElement('i'); i.className = `jersey ${j}`; i.title = JERSEYS[j]; i.setAttribute('role', 'img'); i.setAttribute('aria-label', JERSEYS[j]); s.append(i); }
+};
+const drawStat = () => {
+  const r = byMe(); $('stat').hidden = !r || !trip; if (!r || !trip) { village.setLook({}); return; }
+  const into = Math.round((r.points - r.level * 100) * 10) / 10;
+  $('level').children[0].textContent = `Lv.${r.level}`; $('level').querySelector('s').style.width = `${into}%`; $('level').children[2].textContent = `다음 레벨까지 ${Math.round((100 - into) * 10) / 10}점`;
+  $('lap').textContent = `우리는 지구를 ${laps(trip.total)}바퀴 돌고 있습니다`;
+  village.setLook(lookOf(r)); village.setTrip(trip.total, `${laps(trip.total)}바퀴`);
+};
+const winners = () => Object.keys(JERSEYS).map(j => [j, riders.filter(r => r.jerseys.includes(j))]).filter(([, l]) => l.length); // 지난주 챔피언. 동점이면 여러 명
+const loadRiders = async () => { const id = me?.id, got = await Promise.all([api.riders(), api.journey()]); if (id !== me?.id) return; [riders, trip] = got; stale = false; drawStat(); village.setChampions(winners().map(([jersey, l]) => ({ jersey, look: lookOf(l[0]), name: l[0].nickname + (l.length > 1 ? ` 외 ${l.length - 1}명` : '') }))); };
+const freshRiders = () => loadRiders().catch(() => {}); // 레벨을 못 불러와도 앱은 쓸 수 있다
+const drawPodium = () => {
+  const value = { yellow: v => `${v.toLocaleString('ko-KR')}점`, polka: meters, pink: v => `하트 ${v}개` };
+  const cards = winners();
+  $('podium').replaceChildren(...cards.map(([j, list]) => {
+    const f = document.createElement('figure'), c = document.createElement('canvas'), t = document.createElement('figcaption'), n = document.createElement('b'), i = document.createElement('span');
+    portrait(c, { ...lookOf(list[0]), jersey: j }, 'up', 92, 92); // 여러 개를 받았어도 시상대에서는 그 저지를 입는다
+    n.textContent = list.slice(0, 3).map(r => `${r.nickname} Lv.${r.level}`).join(', ') + (list.length > 3 ? ` 외 ${list.length - 3}명` : '');
+    i.textContent = `${JERSEYS[j]}, ${value[j](list[0].last[j])}`; f.className = j; t.append(n, i); f.append(c, t); return f;
+  }));
+  for (const h of document.querySelectorAll('.champ')) h.hidden = !cards.length;
+};
+const drawSelf = () => {
+  const r = byMe(); if (!r) { $('selftext').textContent = '레벨을 불러오지 못했습니다. 잠시 뒤 다시 열어 주세요.'; $('closet').replaceChildren(); return; }
+  portrait($('selfback'), lookOf(r), 'up', 130, 150); portrait($('selfside'), lookOf(r), 'side', 150, 150);
+  $('selftext').textContent = `레벨 ${r.level}, 지금까지 모은 점수 ${r.points.toLocaleString('ko-KR')}점` + (r.jerseys.length ? `. 이번 주 ${r.jerseys.map(j => JERSEYS[j]).join(', ')}의 주인공입니다!` : '');
+  const names = { bike: '자전거', helmet: '헬멧', flag: '깃발', wheel: '바퀴', cape: '망토' };
+  $('closet').replaceChildren(...Object.entries(ITEMS).map(([k, list]) => {
+    const f = document.createElement('div'), h = document.createElement('h3'); h.textContent = names[k]; f.className = 'row'; f.setAttribute('role', 'group'); f.setAttribute('aria-label', names[k]);
+    f.append(h, ...list.map(([v, need, name]) => {
+      const b = document.createElement('button'), locked = r.level < need; b.type = 'button'; b.className = 'ghost'; b.disabled = locked; b.dataset.item = `${k}-${v}`;
+      b.textContent = locked ? `${name} (레벨 ${need})` : name; b.setAttribute('aria-pressed', r.look[k] === v);
+      b.onclick = run(async () => { for (const x of $('closet').querySelectorAll('button')) x.disabled = true; try { await api.setLook({ ...r.look, [k]: v }); r.look = { ...r.look, [k]: v }; } finally { drawStat(); drawSelf(); } $('closet').querySelector(`[data-item="${k}-${v}"]`).focus(); });
+      return b;
+    })); return f;
+  }));
+};
+const drawEarth = () => {
+  $('globe').hidden = !trip; if (!trip) { $('lapbig').textContent = '거리를 불러오지 못했습니다. 잠시 뒤 다시 열어 주세요.'; return; }
+  const n = nextStop(trip.total), round = v => `${Math.floor(v).toLocaleString('ko-KR')}km`, k = Math.min(devicePixelRatio || 1, 2), c = $('globe').getContext('2d');
+  $('lapbig').textContent = `우리는 지구를 ${laps(trip.total)}바퀴 돌고 있습니다`;
+  $('globe').width = $('globe').height = 340 * k; c.scale(k, k); globe(c, 170, 170, 162, { ...place(trip.total), km: trip.total });
+  $('etotal').textContent = round(trip.total); $('enext').textContent = `${n.name} ${Math.ceil(n.left).toLocaleString('ko-KR')}km`; $('eweek').textContent = km(trip.week); $('emine').textContent = km(trip.mine);
+  $('stops').replaceChildren(...STOPS.map(s => { const li = document.createElement('li'), done = s.at <= trip.total % LAP; li.textContent = s.name; li.className = done ? 'done' : ''; if (done) li.setAttribute('aria-label', `${s.name}, 지나온 도시`); return li; }));
+};
+// 레벨이 오르거나 지구를 한 바퀴 돌면 축하한다. 어디까지 축하했는지는 이 기기에 적어 둔다
+const cheer = () => {
+  const r = byMe(); if (!r || !trip || !ready || $('panel').open || $('cheer').open) return;
+  const key = `pokgun-seen-${me.id}`, now = { level: r.level, lap: Math.floor(trip.total / LAP) }; let old;
+  try { old = JSON.parse(localStorage.getItem(key)); localStorage.setItem(key, JSON.stringify(now)); } catch { return; }
+  if (!old || (now.level <= old.level && now.lap <= old.lap)) return;
+  const got = Object.values(ITEMS).flat().filter(([, need]) => need > old.level && need <= now.level).map(i => i[2]), text = [];
+  if (now.level > old.level) text.push(got.length ? `이제 내 라이더를 새롭게 꾸밀 수 있습니다. 새로 고를 수 있는 것: ${got.join(', ')}` : '꾸준함이 쌓이고 있습니다. 계속 달려 봅시다!');
+  if (now.lap > old.lap) text.unshift(`우리가 함께 지구 ${now.lap}바퀴를 완주했습니다!`);
+  $('cheert').textContent = now.level > old.level ? `레벨 업! Lv.${now.level}` : '지구 한 바퀴 완주!'; $('cheerp').textContent = text.join(' ');
+  portrait($('cheerpic'), lookOf(r), 'up', 150, 160); $('cheergo').hidden = !got.length; $('cheer').showModal();
+};
+$('cheerok').onclick = () => $('cheer').close();
+$('cheergo').onclick = () => { $('cheer').close(); open('me'); };
 
 // ── 마을과 건물 ──
 const village = createVillage($('map'), { onArrive: id => open(id, true), onMove: () => { $('hint').hidden = true; } });
@@ -119,18 +189,20 @@ const gate = on => { $('gate').hidden = !on; $('home').hidden = on; };
 const open = run(async (id, rode) => {
   if (!me || $('panel').open || (id === 'admin' && !me.isAdmin)) return;
   village.stop(); toast('');
-  $('ptitle').textContent = [...BUILDINGS, BOARD].find(b => b.id === id).name;
+  $('ptitle').textContent = id === 'me' ? '내 라이더 꾸미기' : SPOTS.find(b => b.id === id).name;
   for (const s of document.querySelectorAll('[data-panel]')) s.hidden = s.dataset.panel !== id;
   if (id === 'cert') { drawMine(); gate(rode); }
   $('panel').showModal(); $('panel').scrollTop = 0;
   if (id === 'cert' && rode) $('gateyes').focus();
-  if (id === 'plaza') { $('left').textContent = '불러오는 중입니다.'; $('people').replaceChildren(); await drawPlaza(true); }
+  if (id === 'plaza') { $('left').textContent = '불러오는 중입니다.'; $('people').replaceChildren(); drawPodium(); await drawPlaza(true); }
+  if (id === 'me') drawSelf();
+  if (id === 'earth') drawEarth();
   if (id === 'rank') { fillKeys(); await loadMine(); await drawRank(); }
   if (id === 'photo') { shot = 0; drawShot(); }
   if (id === 'admin') { drawMedia(); await drawAdmin(); }
 });
 const shut = () => $('panel').close();
-$('panel').onclose = () => { close(); toast($('toast').textContent); if (me) village.start(); };
+$('panel').onclose = () => { close(); toast($('toast').textContent); if (me) { village.start(); (stale ? freshRiders() : Promise.resolve()).then(cheer); } };
 $('leave').onclick = $('gateno').onclick = shut;
 $('gateyes').onclick = () => gate(false);
 for (const b of document.querySelectorAll('[data-open]')) b.onclick = () => open(b.dataset.open);
@@ -173,11 +245,14 @@ const drawMedia = () => {
   const button = (text, cls, act) => { const b = document.createElement('button'); b.type = 'button'; b.className = cls; b.textContent = text; b.onclick = run(async () => { b.disabled = true; try { await act(); } finally { b.disabled = false; } }); return b; };
   const item = (name, ...rest) => { const li = document.createElement('li'), s = document.createElement('span'); s.textContent = name; li.append(...rest.filter(x => x.tagName === 'IMG'), s, ...rest.filter(x => x.tagName !== 'IMG')); return li; };
   const drop = m => button('삭제', 'ghost', async () => { if (!confirm(`'${m.title || '사진'}'을(를) 삭제할까요?`)) return; await api.dropMedia(m); await loadMedia(); drawMedia(); });
-  const pick = (id, on) => { const b = button(on ? '나오는 중' : '이 곡으로', on ? '' : 'ghost', async () => { await api.setMusic(id); await loadMedia(); drawMedia(); toast('배경음악을 바꿨습니다.'); }); b.disabled = on; return b; };
-  const songs = media.filter(m => m.kind === 'music');
-  $('songs').replaceChildren(item('시티 라이딩 (기본)', pick(null, !songs.some(m => m.active))), ...songs.map(m => item(m.title, pick(m.id, m.active), drop(m))));
+  const basic = () => button('기본 음악으로', 'ghost', async () => { if (!confirm('올린 음악을 지우고 기본 음악으로 돌아갈까요?')) return; await clearMedia('music'); await loadMedia(); drawMedia(); toast('기본 음악으로 바꿨습니다.'); });
+  const song = media.find(m => m.active);
+  $('songs').replaceChildren(song ? item(`지금 나오는 곡: ${song.title}`, basic()) : item('지금 나오는 곡: 시티 라이딩 (기본 음악)'));
   $('photos').replaceChildren(...photos().map(p => { const im = document.createElement('img'); im.src = p.url; im.alt = ''; im.loading = 'lazy'; return item(p.title || '설명 없음', im, drop(p)); }));
 };
+// 새 파일이 잘 올라간 뒤에만 예전 것을 지운다. 중간에 실패하면 예전 것이 그대로 남는다
+const clearMedia = async (kind, keep = []) => { for (const m of (await api.media()).filter(m => m.kind === kind && !keep.includes(m.id))) await api.dropMedia(m); };
+const fresh = async (kind, old) => (await api.media()).filter(m => m.kind === kind && !old.includes(m.id)).map(m => m.id);
 const uploading = (input, work) => run(async () => {
   const files = [...input.files]; input.value = ''; if (!files.length) return;
   input.disabled = true; try { await work(files); } finally { input.disabled = false; await loadMedia(); drawMedia(); }
@@ -187,17 +262,21 @@ $('songfile').onchange = uploading($('songfile'), async ([f]) => {
   if (!ext) throw new Error('MP3나 M4A 파일만 올릴 수 있습니다.');
   if (f.size > 15 * 1024 * 1024) throw new Error('파일이 15MB보다 큽니다. 더 작은 파일을 올려 주세요.');
   toast('음악을 올리는 중입니다.');
+  const old = (await api.media()).map(m => m.id);
   await api.addMedia('music', f, f.name.slice(0, -4).slice(0, 60) || '새 음악', ext);
-  toast("음악을 올렸습니다. '이 곡으로'를 누르면 앱에 나옵니다.");
+  const [id] = await fresh('music', old); if (!id) throw new Error('음악을 확인하지 못했습니다. 예전 음악은 그대로 두었습니다.');
+  await api.setMusic(id); await clearMedia('music', [id]); toast('새 음악으로 바꿨습니다. 이제 모든 회원에게 나옵니다.');
 });
 $('photofile').onchange = uploading($('photofile'), async files => {
-  const title = $('phototitle').value.trim(); let n = 0;
+  if (files.length > 10) throw new Error('사진은 한 번에 10장까지 올릴 수 있습니다.');
+  const title = $('phototitle').value.trim(), old = (await api.media()).map(m => m.id); let n = 0;
   for (const f of files) {
     toast(`사진을 올리는 중입니다. (${n + 1}/${files.length})`);
     let small; try { small = await shrink(f, 1600, 400000); } catch { throw new Error(`'${f.name}'은 열 수 없는 사진입니다. JPG나 PNG로 올려 주세요. (${n}장은 올렸습니다)`); }
     await api.addMedia('photo', small, title, 'jpg'); n++;
   }
-  $('phototitle').value = ''; toast(`사진 ${n}장을 올렸습니다.`);
+  const keep = await fresh('photo', old); if (keep.length < n) throw new Error('사진을 확인하지 못했습니다. 예전 사진은 그대로 두었습니다.');
+  await clearMedia('photo', keep); $('phototitle').value = ''; toast(`새 사진 ${n}장으로 바꿨습니다.`);
 });
 
 const loadMine = async () => {
@@ -210,7 +289,8 @@ const loadMine = async () => {
 const refresh = async () => {
   me = await api.me();
   if (me) { await loadMine(); $('hello').textContent = `${me.nickname} 님`; village.setAdmin(me.isAdmin); document.querySelector('[data-open=admin]').hidden = !me.isAdmin; }
-  show();
+  if (me) await freshRiders();
+  show(); if (ready) cheer();
   if (me) loadMedia().catch(() => {}).finally(settle); else settle(); // 음악과 사진은 없어도 앱은 쓸 수 있다
 };
 let ready = false; // 시작 화면이 끝났는지
@@ -224,7 +304,7 @@ $('auth').onsubmit = run(async e => {
   e.preventDefault();
   const f = e.target, up = e.submitter?.value === 'up';
   const nickname = f.nickname.value.trim();
-  if (!nicknameOk(nickname)) throw new Error('아이디는 한글·영문·숫자 2~10자입니다.');
+  if (!nicknameOk(nickname)) throw new Error('세싸 아이디는 한글, 영문, 숫자, 밑줄(_)로 2~10자만 쓸 수 있습니다.');
   if (up && !f.invite.value.trim()) throw new Error('가입하려면 초대코드를 입력하세요.');
   await api[up ? 'signUp' : 'signIn'](nickname, f.password.value, f.invite.value.trim());
   f.reset(); toast(''); await refresh();
@@ -289,7 +369,7 @@ $('confirm').onsubmit = run(async e => {
     const old = (await api.myRecords()).find(r => r.week === capturedWeek);
     if (old && !confirm(`이번 주 기록을 덮어씁니다.\n기존: ${km(old.km)}, ${meters(old.m)}\n새 값: ${km(next.km)}, ${meters(next.m)}`)) return;
     await api.saveRecord(next);
-    await loadMine(); shut(); toast('인증 완료! 칭찬의 광장에 들러 동료를 응원해 보세요.');
+    await loadMine(); await freshRiders(); shut(); toast('인증 완료! 칭찬의 광장에 들러 동료를 응원해 보세요.');
   } finally { $('submit').disabled = false; }
 });
 
@@ -319,7 +399,7 @@ $('yes').onclick = run(async () => {
   $('yes').disabled = $('no').disabled = true;
   try {
     const n = await api.adminClear();
-    await loadMine(); await drawAdmin(); $('ask').close(); toast(`전체 기록을 초기화했습니다. (${n}개 삭제)`);
+    await loadMine(); await freshRiders(); await drawAdmin(); $('ask').close(); toast(`전체 기록을 초기화했습니다. (${n}개 삭제)`);
   } finally { $('yes').disabled = $('no').disabled = false; $('ask').close(); }
 });
 $('ask').oncancel = e => { if ($('yes').disabled) e.preventDefault(); }; // 지우는 중에는 닫지 않음
@@ -331,4 +411,4 @@ $('aweek').replaceChildren(...Array.from({ length: 8 }, (_, i) => { const w = ad
 // 시작 화면을 2초 보여주는 동안 로그인 상태를 확인한다. 누르면 기다리지 않고 넘어간다
 const wait = new Promise(done => { setTimeout(done, 2000); $('splash').onclick = done; });
 const boot = run(async () => { api = await connect(); await refresh(); })();
-Promise.all([wait, boot]).then(() => { ready = true; show(); $('splash').classList.add('gone'); setTimeout(() => $('splash').remove(), 700); });
+Promise.all([wait, boot]).then(() => { ready = true; show(); cheer(); $('splash').classList.add('gone'); setTimeout(() => $('splash').remove(), 700); });

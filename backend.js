@@ -1,5 +1,5 @@
 import { SUPABASE_URL, SUPABASE_KEY, EMAIL_DOMAIN } from './config.js';
-import { weekStart, range, thursday, emailFor, certPoint, HEART_START, HEART_LIMIT } from './core.js?v=5';
+import { weekStart, range, thursday, emailFor, addDays, certPoint, levelOf, lookFor, PLAIN, HEART_START, HEART_LIMIT } from './core.js?v=7';
 
 export const demo = !SUPABASE_URL || !SUPABASE_KEY;
 
@@ -47,6 +47,18 @@ function demoBackend() {
       if (on && rest.filter(l => l.from === d.me && l.week === week).length >= HEART_LIMIT) throw new Error(`하트는 일주일에 ${HEART_LIMIT}개까지 줄 수 있습니다`);
       d.likes = on ? [...rest, { from: d.me, to, week }] : rest; save(d);
     },
+    async riders() {
+      const d = load(), last = addDays(weekStart(), -7), L = likes(d), R = v => Math.round(v * 10) / 10;
+      const sum = (id, week) => {
+        const rs = d.records.filter(r => r.userId === id && (!week || r.week === week)), hs = L.filter(l => !week || l.week === week);
+        return { points: R(rs.reduce((s, r) => s + certPoint(r.week) + r.km + r.m / 20, 0) + hs.filter(l => l.week >= HEART_START && (l.from === id || l.to === id)).length), m: rs.reduce((s, r) => s + r.m, 0), got: hs.filter(l => l.to === id).length };
+      };
+      const list = d.users.map(u => ({ u, all: sum(u.id), w: sum(u.id, last) })), top = k => Math.max(...list.map(x => x.w[k]));
+      const best = { yellow: ['points', top('points')], polka: ['m', top('m')], pink: ['got', top('got')] };
+      return list.map(({ u, all, w }) => { const level = levelOf(all.points); return { userId: u.id, nickname: u.nickname, points: all.points, level, look: lookFor(d.looks?.[u.id], level), jerseys: Object.keys(best).filter(j => best[j][1] > 0 && w[best[j][0]] === best[j][1]), last: { yellow: w.points, polka: w.m, pink: w.got } }; });
+    },
+    async setLook(look) { const d = load(); d.looks = { ...d.looks, [d.me]: { ...PLAIN, ...look } }; save(d); },
+    async journey() { const d = load(), week = weekStart(), sum = f => d.records.filter(f).reduce((s, r) => s + r.km, 0); return { total: sum(() => true), week: sum(r => r.week === week), mine: sum(r => r.week === week && r.userId === d.me) }; },
     async media() { return [...shelf]; }, // 체험 모드의 음악과 사진은 새로고침하면 사라짐
     async addMedia(kind, blob, title) { shelf.unshift({ id: crypto.randomUUID(), kind, title, active: false, url: URL.createObjectURL(blob) }); },
     async dropMedia(m) { shelf.splice(shelf.findIndex(x => x.id === m.id), 1); },
@@ -108,12 +120,17 @@ async function supabaseBackend() {
       const [from, to] = range(kind, key);
       return ok(await db.rpc('rankings', { p_from: from, p_to: to })).map(r => ({ nickname: r.nickname, count: Number(r.uploads), km: Number(r.km), m: Number(r.elevation), cert: Number(r.cert), hearts: Number(r.hearts) }));
     },
-    // 최신순. 파일 주소는 7일짜리를 받아 6일 동안 다시 써서, 같은 파일을 매번 내려받지 않게 한다
+    async riders() {
+      return ok(await db.rpc('riders')).map(r => ({ userId: r.user_id, nickname: r.nickname, points: Number(r.points), level: r.level, look: { bike: r.bike, helmet: r.helmet, flag: r.flag, wheel: r.wheel, cape: r.cape }, jerseys: r.jerseys, last: { yellow: Number(r.last_points), polka: Number(r.last_elevation), pink: Number(r.last_hearts) } }));
+    },
+    async setLook(l) { ok(await db.rpc('set_look', { p_bike: l.bike, p_helmet: l.helmet, p_flag: l.flag, p_wheel: l.wheel, p_cape: l.cape })); },
+    async journey() { const [r] = ok(await db.rpc('journey')); return { total: Number(r.total_km), week: Number(r.week_km), mine: Number(r.my_km) }; },
+    // 최신순. 파일 주소는 30일짜리를 받아 28일 동안 다시 써서, 같은 파일을 매번 내려받지 않게 한다
     async media() {
       const list = ok(await db.from('media').select('*').order('created_at', { ascending: false }));
       let links = {}; try { links = JSON.parse(localStorage.getItem('pokgun-links')) || {}; } catch { /* 처음이거나 저장이 막힘 */ }
       const need = list.map(m => m.path).filter(p => !(links[p]?.until > Date.now()));
-      if (need.length) for (const s of ok(await db.storage.from('media').createSignedUrls(need, 7 * 86400))) if (s.signedUrl) links[s.path] = { url: s.signedUrl, until: Date.now() + 6 * 86400000 };
+      if (need.length) for (const s of ok(await db.storage.from('media').createSignedUrls(need, 30 * 86400))) if (s.signedUrl) links[s.path] = { url: s.signedUrl, until: Date.now() + 28 * 86400000 };
       links = Object.fromEntries(list.filter(m => links[m.path]).map(m => [m.path, links[m.path]]));
       try { localStorage.setItem('pokgun-links', JSON.stringify(links)); } catch { /* 저장이 막힌 브라우저 */ }
       return list.filter(m => links[m.path]).map(m => ({ id: m.id, kind: m.kind, title: m.title, active: m.active, path: m.path, url: links[m.path].url }));
@@ -121,7 +138,7 @@ async function supabaseBackend() {
     async addMedia(kind, blob, title, ext) {
       const path = `${kind}/${crypto.randomUUID()}.${ext}`, type = { mp3: 'audio/mpeg', m4a: 'audio/mp4', jpg: 'image/jpeg' }[ext], box = db.storage.from('media');
       // 기기마다 다른 파일 형식 이름(audio/x-m4a 등)을 보관소가 받는 이름으로 통일
-      ok(await box.upload(path, new Blob([blob], { type }), { contentType: type, cacheControl: '604800' }));
+      ok(await box.upload(path, new Blob([blob], { type }), { contentType: type, cacheControl: '2592000' }));
       try { ok(await db.from('media').insert({ kind, title, path })); } catch (e) { await box.remove([path]); throw e; }
     },
     async dropMedia(m) { ok(await db.storage.from('media').remove([m.path])); ok(await db.from('media').delete().eq('id', m.id)); },

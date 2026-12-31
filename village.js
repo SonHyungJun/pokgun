@@ -1,5 +1,6 @@
 // 포스터풍 자전거 마을을 캔버스에 그리고, 라이더를 움직인다
-import { W, H, START, BUILDINGS, BOARD, river, roadFor, buildingsFor, walkable, route, length, speedFor, dist, nearest } from './map.js?v=5';
+import { W, H, START, BUILDINGS, BOARD, EARTH, SPOTS, STAND, river, roadFor, buildingsFor, walkable, route, length, speedFor, dist, nearest } from './map.js?v=7';
+import { globe, place } from './earth.js?v=7';
 
 const C = { ink: '#1b2b38', cream: '#f8e3b8', gold: '#fdd017', teal: '#1f5f73', red: '#c8452f', wood: '#8a5a35' };
 const TAU = Math.PI * 2;
@@ -108,39 +109,83 @@ const label = (c, b, on) => {
   c.textAlign = 'center'; c.fillStyle = C.cream; c.font = '15px "Black Han Sans",sans-serif'; if (pin) c.fillText(b.no, -w / 2 + 14, y + 19.5); c.fillStyle = C.ink; c.font = '19px "Black Han Sans","Malgun Gothic",sans-serif'; c.fillText(b.name, pin ? 11 : 0, y + 21);
 };
 
-// ── 노란 옷 라이더. dir: side(오른쪽) / up / down, a: 바퀴와 페달 각도 ──
-const rider = (c, dir, flip, a) => {
+// 지구본 기념물. at은 지금 우리가 있는 곳, text는 받침에 적는 바퀴 수
+const monument = (c, at, text) => {
+  shadow(c, 70); box(c, '#b9a273', -58, -16, 116, 18, 4); box(c, '#e6d3a4', -50, -44, 100, 30, 4); box(c, C.ink, -44, -40, 88, 22, 3);
+  c.fillStyle = C.gold; c.textAlign = 'center'; c.font = '17px "Black Han Sans","Malgun Gothic",sans-serif'; c.fillText(text, 0, -23);
+  c.strokeStyle = C.wood; c.lineWidth = 6; c.beginPath(); c.arc(0, -98, 56, -.9, 2.3); c.stroke(); box(c, C.wood, -5, -52, 10, 12); globe(c, 0, -98, 48, at, true);
+};
+
+// ── 라이더. dir: side(오른쪽) / up / down, a: 바퀴와 페달 각도, look: 레벨, 저지, 꾸미기 ──
+const SUIT = { none: ['#2f7fc0', '#205f94', '#fff'], yellow: [C.gold, '#d9a900', C.ink], polka: ['#fdfdf8', '#ddd5c6', C.ink], pink: ['#f08cb4', '#cf6490', C.ink] };
+const BIKE = { white: '#fdfdf8', red: '#e0432e', blue: '#3b8fe0', mint: '#5fd0b0', gold: '#ffd23c' }, HELMET = { white: '#fdfdf8', red: '#e0432e', blue: '#3b8fe0', black: '#2a3138' };
+const RAINBOW = ['#e0432e', '#fdd017', '#3fb36b', '#3b8fe0', '#a25bd0', '#f08cb4'];
+const number = (c, n, x, y, size, ink, flip) => { // 등번호. 왼쪽을 볼 때도 글자는 뒤집히지 않게
+  if (n == null) return; c.save(); c.translate(x, y); if (flip) c.scale(-1, 1); c.font = `900 ${size}px "Arial Black",Arial,sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle';
+  c.lineWidth = size / 5; c.strokeStyle = ink === '#fff' ? '#14405f' : '#fff'; c.strokeText(n, 0, 0); c.fillStyle = ink; c.fillText(n, 0, 0); c.restore();
+};
+const pennant = (c, x, y, a) => { line(c, '#e8e2d0', 1.4, x, y, x, y - 48); const w = Math.sin(a * 1.7) * 2; c.fillStyle = C.red; c.beginPath(); c.moveTo(x, y - 48); c.quadraticCurveTo(x - 9, y - 51 + w, x - 19, y - 43 + w); c.quadraticCurveTo(x - 9, y - 40 - w, x, y - 36); c.fill(); };
+export const rider = (c, dir, flip, a, look = {}) => {
+  const [suit, dark, ink] = SUIT[look.jersey] || SUIT.none, frame = BIKE[look.bike] || BIKE.white, hat = HELMET[look.helmet] || HELMET.white, n = look.level, digits = String(n ?? '').length;
+  const spots = list => { if (look.jersey === 'polka') for (const [x, y, r] of list) oval(c, '#d8392b', x, y, r); };
   c.save(); c.lineCap = c.lineJoin = 'round'; oval(c, '#0b221855', 2, 1, dir === 'side' ? 27 : 13, 5); if (flip) c.scale(-1, 1);
   if (dir === 'side') {
-    const wheel = x => { c.strokeStyle = C.ink; c.lineWidth = 2.6; c.beginPath(); c.arc(x, -10, 9.5, 0, TAU); c.stroke(); for (let i = 0; i < 3; i++) { const b = a + i * TAU / 6; line(c, '#5b6b74', .8, x - Math.cos(b) * 9, -10 - Math.sin(b) * 9, x + Math.cos(b) * 9, -10 + Math.sin(b) * 9); } };
+    const wheel = x => { c.strokeStyle = C.ink; c.lineWidth = 2.6; c.beginPath(); c.arc(x, -10, 9.5, 0, TAU); c.stroke(); for (let i = 0; i < 3; i++) { const b = a + i * TAU / 6; line(c, look.wheel ? RAINBOW[i * 2] : '#5b6b74', look.wheel ? 1.8 : .8, x - Math.cos(b) * 9, -10 - Math.sin(b) * 9, x + Math.cos(b) * 9, -10 + Math.sin(b) * 9); } if (look.wheel) for (let i = 0; i < 6; i++) { c.strokeStyle = RAINBOW[i]; c.lineWidth = 1.8; c.beginPath(); c.arc(x, -10, 7, a + i * TAU / 6, a + (i + 1) * TAU / 6); c.stroke(); } };
     const leg = (p, skin) => { const fx = Math.cos(p) * 5, fy = -9 + Math.sin(p) * 5, kx = (fx - 7) / 2 + 7, ky = (fy - 27) / 2 - 1; line(c, skin, 4.6, -7, -27, kx, ky, fx, fy); line(c, '#fff', 3.4, fx - 1, fy + 1, fx + 4, fy + 1); };
+    if (look.flag) pennant(c, -18, -12, a);
     leg(a + Math.PI, '#94583a'); wheel(-16); wheel(16);
-    line(c, '#fdfdf8', 2.8, -16,-10, -7,-23, 11,-24, 0,-10, -16,-10); line(c, '#fdfdf8', 2.8, 0,-10, -7,-23); line(c, '#fdfdf8', 2.8, 16,-10, 11,-27); line(c, C.ink, 2.6, 11,-28, 16,-28, 17,-24); line(c, C.ink, 3, -11,-25, -4,-25);
-    leg(a, '#b06d48'); line(c, '#e3b400', 6.5, -7, -27, -2, -23);
-    c.strokeStyle = C.gold; c.lineWidth = 11; c.beginPath(); c.moveTo(-5, -30); c.quadraticCurveTo(-1, -40, 6, -41); c.stroke(); line(c, '#b06d48', 3.6, 7,-39, 10,-32, 15,-29); line(c, C.gold, 5, 6,-40, 9,-35);
-    oval(c, '#c9835a', 12, -48, 5.4); c.fillStyle = '#fdfdf8'; c.beginPath(); c.ellipse(11, -50.5, 8, 6, .15, Math.PI, TAU); c.fill(); line(c, C.ink, 1.3, 6,-53, 14,-54); line(c, C.ink, 2, 13,-48, 17,-48);
+    line(c, frame, 2.8, -16,-10, -7,-23, 11,-24, 0,-10, -16,-10); line(c, frame, 2.8, 0,-10, -7,-23); line(c, frame, 2.8, 16,-10, 11,-27); line(c, C.ink, 2.6, 11,-28, 16,-28, 17,-24); line(c, C.ink, 3, -11,-25, -4,-25);
+    leg(a, '#b06d48'); line(c, dark, 6.5, -7, -27, -2, -23);
+    if (look.cape) { const w = Math.sin(a * .8) * 2.5; c.fillStyle = '#6a2f94'; c.beginPath(); c.moveTo(5, -47); c.quadraticCurveTo(-14, -47, -33, -37 + w); c.lineTo(-30, -23 - w); c.quadraticCurveTo(-16, -28, -5, -27); c.fill(); line(c, C.gold, 1.8, -33, -37 + w, -30, -23 - w); }
+    c.strokeStyle = suit; c.lineWidth = 13; c.beginPath(); c.moveTo(-5, -31); c.quadraticCurveTo(-2, -40, 6, -41); c.stroke(); spots([[-8,-29,1.7],[-7,-38,1.8],[1,-45,1.8],[8,-39,1.7],[1,-29,1.6]]); line(c, '#b06d48', 3.6, 7,-39, 10,-32, 15,-29); line(c, dark, 5, 7,-40, 10,-35);
+    number(c, n, -1.5, -36.5, digits > 2 ? 7 : digits > 1 ? 9 : 10.5, ink, flip);
+    oval(c, '#c9835a', 12, -48, 5.4); c.fillStyle = hat; c.beginPath(); c.ellipse(11, -50.5, 8, 6, .15, Math.PI, TAU); c.fill(); line(c, C.ink, 1.3, 6,-53, 14,-54); line(c, C.ink, 2, 13,-48, 17,-48);
   } else {
     const up = dir === 'up', s = Math.sin(a) * 3.5;
-    box(c, C.ink, -2.4, -20, 4.8, 21, 2.4); line(c, '#b06d48', 4.6, -5,-24, -6.5,-13 + s); line(c, '#b06d48', 4.6, 5,-24, 6.5,-13 - s); line(c, '#fff', 4, -6.5,-10 + s, -6.5,-9 + s); line(c, '#fff', 4, 6.5,-10 - s, 6.5,-9 - s);
-    if (!up) { line(c, C.ink, 2.8, -12,-27, 12,-27); }
-    box(c, C.gold, -9, -43, 18, 20, 7); oval(c, '#e3b400', 0, -24, 8, 5); line(c, C.gold, 5, -8,-39, -11,-33); line(c, C.gold, 5, 8,-39, 11,-33); line(c, '#b06d48', 3.4, -11,-33, -11,-28); line(c, '#b06d48', 3.4, 11,-33, 11,-28);
-    if (up) box(c, C.ink, -5, -38, 10, 2.5, 1); oval(c, '#c9835a', 0, -48, 5.6); c.fillStyle = '#fdfdf8'; c.beginPath(); c.ellipse(0, up ? -48 : -50, 7.2, up ? 7.5 : 6, 0, up ? 0 : Math.PI, TAU); c.fill(); line(c, C.ink, 1.4, -3,-54, -3,-49); line(c, C.ink, 1.4, 3,-54, 3,-49);
-    if (!up) { line(c, C.ink, 2.6, -4,-47.5, 4,-47.5); line(c, '#8a4d33', 1.2, -1.5,-44.5, 1.5,-44.5); }
+    if (look.flag) pennant(c, up ? 8 : -8, -14, a);
+    box(c, C.ink, -2.4, -20, 4.8, 21, 2.4); if (look.wheel) for (let i = 0; i < 6; i++) box(c, RAINBOW[(i + Math.floor(a)) % 6], -2.4, -18 + i * 3, 4.8, 2); line(c, frame, 2, -4,-23, -3.4,-9); line(c, frame, 2, 4,-23, 3.4,-9);
+    line(c, '#b06d48', 4.6, -6,-24, -7.5,-13 + s); line(c, '#b06d48', 4.6, 6,-24, 7.5,-13 - s); line(c, '#fff', 4, -7.5,-10 + s, -7.5,-9 + s); line(c, '#fff', 4, 7.5,-10 - s, 7.5,-9 - s);
+    if (!up) { line(c, C.ink, 2.8, -13,-27, 13,-27); if (look.cape) poly(c, '#6a2f94', -10,-42, 10,-42, 15,-20, -15,-20); }
+    box(c, suit, -10.5, -44, 21, 21, 7); spots([[-7,-40,1.8],[7,-40,1.8],[-8,-28,1.8],[8,-28,1.8],[0,-25,1.7],[0,-42,1.5]]); oval(c, dark, 0, -23.5, 8, 4); line(c, dark, 5, -10,-39, -13,-33); line(c, dark, 5, 10,-39, 13,-33); line(c, '#b06d48', 3.4, -13,-33, -12,-28); line(c, '#b06d48', 3.4, 13,-33, 12,-28);
+    if (up) {
+      if (look.cape) { const w = Math.sin(a * .8) * 1.5; poly(c, '#6a2f94', -10,-44, 10,-44, 15 + w,-15, 5,-17, -5 + w,-15, -15 + w,-17); line(c, C.gold, 1.8, -15 + w,-17, -5 + w,-15, 5,-17, 15 + w,-15); }
+      number(c, n, 0, -32.5, digits > 2 ? 10 : digits > 1 ? 13 : 15, look.cape ? '#fff' : ink, false);
+    }
+    oval(c, '#c9835a', 0, -49, 5.6); c.fillStyle = hat; c.beginPath(); c.ellipse(0, up ? -49 : -51, 7.2, up ? 7 : 6, 0, up ? 0 : Math.PI, TAU); c.fill(); for (const x of [-3.2, 0, 3.2]) line(c, look.helmet === 'black' ? '#8a97a0' : C.ink, 1.1, x, x ? -54 : -55, x, up ? -44.5 : -52);
+    if (!up) { line(c, C.ink, 2.6, -4,-48.5, 4,-48.5); line(c, '#8a4d33', 1.2, -1.5,-45.5, 1.5,-45.5); }
   }
   c.restore();
+};
+const tag = (c, level) => { // 머리 위 이름표
+  const t = `Lv.${level}`; c.font = '14px "Black Han Sans","Malgun Gothic",sans-serif'; const w = c.measureText(t).width + 14;
+  box(c, '#1b2b38e6', -w / 2, -95, w, 20, 10); c.textAlign = 'center'; c.fillStyle = C.gold; c.fillText(t, 0, -80);
+};
+// 광장의 챔피언 한 명. 왼쪽(광장)을 바라보는 옆모습. 발밑의 저지 색 이름표에 아이디를 적는다
+const champion = (c, { jersey, look }) => {
+  c.save(); c.scale(1.1, 1.1); rider(c, 'side', true, .9, { ...look, jersey }); c.restore();
+};
+const plate = (c, { jersey, name }) => {
+  c.font = '15px "Black Han Sans","Malgun Gothic",sans-serif'; const w = c.measureText(name).width + 16;
+  box(c, C.ink, -w / 2 - 2, 6, w + 4, 24, 12); box(c, SUIT[jersey][0], -w / 2, 8, w, 20, 10); c.textAlign = 'center'; c.fillStyle = C.ink; c.fillText(name, 0, 23);
+};
+// 창 안에 라이더 한 명 그리기 (w, h는 화면 크기)
+export const portrait = (canvas, look, dir = 'up', w = 96, h = 96) => {
+  const k = Math.min(devicePixelRatio || 1, 2), s = h / 68, c = canvas.getContext('2d'); canvas.width = w * k; canvas.height = h * k; canvas.style.width = `${w}px`; canvas.style.height = `${h}px`;
+  c.scale(k, k); c.translate(w / 2, h - 6 * s); c.scale(s, s); rider(c, dir, false, .9, look); return canvas;
 };
 
 export const createVillage = (canvas, { onArrive, onMove }) => {
   const g = canvas.getContext('2d'), calm = matchMedia('(prefers-reduced-motion:reduce)'), keys = new Set();
   let admin = false, pts = roadFor(false), houses = buildingsFor(false), trees = [], scene = null, zoom = 1, cam = { x: 0, y: 0 }, dpr = 1;
-  let me = { ...START }, face = 'up', flip = false, spin = 0, path = null, goal = null, speed = 0, opened = null, running = false, last = 0, pics = [];
+  let me = { ...START }, face = 'up', flip = false, spin = 0, path = null, goal = null, speed = 0, opened = null, running = false, last = 0, pics = [], look = {}, trip = { at: place(0), text: '0바퀴' }, champs = [];
 
   const plant = () => {
     const r = rnd(97); trees = [];
     for (let i = 0; i < 900 && trees.length < 120; i++) {
       const t = { x: r() * W, y: 525 + r() * (H - 540), s: .75 + r() * .55, k: r() > .4 };
       if (dist(pts[nearest(pts, t)], t) < 62 || dist(river[nearest(river, t)], t) < 50) continue;
-      if ([...BUILDINGS, BOARD].some(b => Math.abs(t.x - b.x) < b.w / 2 + 34 && t.y > b.y - b.h - 20 && t.y < b.y + 80) || (t.x > 780 && t.x < 1000 && t.y > 1150 && t.y < 1290)) continue;
+      if (SPOTS.some(b => Math.abs(t.x - b.x) < b.w / 2 + 34 && t.y > b.y - b.h - 20 && t.y < b.y + 80) || (t.x > 780 && t.x < 1000 && t.y > 1150 && t.y < 1290) || (t.x > 770 && t.x < 950 && t.y > 860 && t.y < 1130)) continue;
+      if (Object.values(STAND).some(s => Math.abs(t.x - s.x) < 62 && t.y > s.y - 100 && t.y < s.y + 70)) continue;
       if (trees.some(o => dist(o, t) < 34)) continue;
       trees.push(t);
     }
@@ -148,7 +193,7 @@ export const createVillage = (canvas, { onArrive, onMove }) => {
   };
   const paint = () => { // 움직이지 않는 풍경은 한 번만 그려 둔다
     const k = Math.min(zoom * dpr, 2880 / H); scene = document.createElement('canvas'); scene.width = Math.ceil(W * k); scene.height = Math.ceil(H * k);
-    const c = scene.getContext('2d'); c.scale(k, k); mountains(c); ground(c); water(c); c.lineCap = 'round'; for (const [col, w] of [['#b39c69', 34], ['#cdb988', 26]]) { c.strokeStyle = col; c.lineWidth = w; c.beginPath(); c.moveTo(800, 1185); c.quadraticCurveTo(890, 1215, BOARD.door.x + 20, BOARD.door.y); c.stroke(); }
+    const c = scene.getContext('2d'); c.scale(k, k); mountains(c); ground(c); water(c); c.lineCap = 'round'; for (const [col, w] of [['#b39c69', 34], ['#cdb988', 26]]) { c.strokeStyle = col; c.lineWidth = w; c.beginPath(); c.moveTo(800, 1185); c.quadraticCurveTo(890, 1215, BOARD.door.x + 20, BOARD.door.y); c.moveTo(790, 1105); c.quadraticCurveTo(858, 985, EARTH.door.x + 15, EARTH.door.y); c.stroke(); }
     road(c, pts, admin);
     c.save(); c.translate(START.x - 5, START.y + 48); for (let i = 0; i < 10; i++) for (let j = 0; j < 2; j++) box(c, (i + j) % 2 ? C.ink : '#fdfdf8', -24 + i * 4.8, j * 5, 4.8, 5); c.restore();
     trees.forEach(t => tree(c, t));
@@ -166,10 +211,12 @@ export const createVillage = (canvas, { onArrive, onMove }) => {
   const frame = () => {
     if (!scene) return; const t = calm.matches ? 1 : performance.now() / 1000, k = zoom * dpr;
     g.setTransform(k, 0, 0, k, -cam.x * k, -cam.y * k); g.drawImage(scene, 0, 0, W, H);
-    const at = here(), items = houses.map(b => ({ y: b.y, f: () => { g.save(); g.translate(b.x, b.y); if (b === BOARD) { const n = pics.length, u = performance.now() / 5000, i = calm.matches ? 0 : Math.floor(u); board(g, pics[i % n], pics[(i + 1) % n], calm.matches || n < 2 ? 0 : Math.max(0, (u % 1 - .86) / .14)); } else draw[b.id](g, t); label(g, b, b === at || b.id === goal); g.restore(); } }));
-    items.push({ y: me.y, f: () => { g.save(); g.translate(me.x, me.y); g.scale(1.2, 1.2); rider(g, face, flip, spin); g.restore(); } });
+    const at = here(), items = houses.map(b => ({ y: b.y, f: () => { g.save(); g.translate(b.x, b.y); if (b === BOARD) { const n = pics.length, u = performance.now() / 5000, i = calm.matches ? 0 : Math.floor(u); board(g, pics[i % n], pics[(i + 1) % n], calm.matches || n < 2 ? 0 : Math.max(0, (u % 1 - .86) / .14)); } else if (b === EARTH) monument(g, trip.at, trip.text); else draw[b.id](g, t); label(g, b, b === at || b.id === goal); g.restore(); } }));
+    for (const p of champs) { const s = STAND[p.jersey]; items.push({ y: Math.max(s.y, BUILDINGS[1].y + 1), f: () => { g.save(); g.translate(s.x, s.y); champion(g, p); g.restore(); } }); }
+    items.push({ y: me.y, f: () => { g.save(); g.translate(me.x, me.y); g.scale(1.2, 1.2); rider(g, face, flip, spin, look); if (look.level != null) tag(g, look.level); g.restore(); } });
     for (const o of trees) if (o.y > me.y && o.y - me.y < 100 && Math.abs(o.x - me.x) < 60) items.push({ y: o.y, f: () => tree(g, o) }); // 라이더 앞에 있는 나무
     items.sort((a, b) => a.y - b.y).forEach(i => i.f());
+    for (const p of champs) { const s = STAND[p.jersey]; g.save(); g.translate(s.x, s.y); plate(g, p); g.restore(); } // 아이디는 다른 그림에 가리지 않게 맨 위에
   };
   const turn = (dx, dy) => { if (Math.abs(dx) > Math.abs(dy) * .75) { face = 'side'; flip = dx < 0; } else { face = dy < 0 ? 'up' : 'down'; flip = false; } };
   const step = (dx, dy, free) => {
@@ -204,6 +251,7 @@ export const createVillage = (canvas, { onArrive, onMove }) => {
     const r = canvas.getBoundingClientRect(), p = { x: (e.clientX - r.left) / zoom + cam.x, y: (e.clientY - r.top) / zoom + cam.y };
     const b = houses.find(h => Math.abs(p.x - h.x) < h.w / 2 + 12 && p.y < h.y + 12 && p.y > h.y - h.h - 50);
     if (b) return goTo(b.id);
+    if (champs.some(({ jersey }) => { const s = STAND[jersey]; return Math.abs(p.x - s.x) < 34 && p.y < s.y + 32 && p.y > s.y - 78; })) return goTo('plaza');
     onMove?.(); goal = null; path = [p]; speed = 260;
   });
   addEventListener('resize', () => running && resize());
@@ -215,6 +263,9 @@ export const createVillage = (canvas, { onArrive, onMove }) => {
     setAdmin(v) { if (v === admin && trees.length) return; admin = v; pts = roadFor(v); houses = buildingsFor(v); if (!walkable(me, v)) me = { ...START }; plant(); if (running) resize(); },
     // 전광판 크기로 줄여 두어 큰 사진을 계속 들고 있지 않게 한다
     setPhotos(images) { pics = images.map(im => { const k = document.createElement('canvas'), w = im.naturalWidth, h = im.naturalHeight, s = Math.max(714 / w, 450 / h); k.width = 714; k.height = 450; k.getContext('2d').drawImage(im, (714 - w * s) / 2, (450 - h * s) / 2, w * s, h * s); return k; }); if (running) frame(); },
+    setLook(v) { look = v; if (running) frame(); },
+    setChampions(list) { champs = list; if (running) frame(); },
+    setTrip(km, text) { trip = { at: place(km), text }; if (running) frame(); },
     home() { me = { ...START }; face = 'up'; flip = false; path = goal = opened = null; },
     start() { if (running) return; running = true; if (!trees.length) plant(); keys.clear(); resize(); last = performance.now(); requestAnimationFrame(loop); },
     stop() { running = false; keys.clear(); path = goal = null; },
