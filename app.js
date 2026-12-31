@@ -1,12 +1,12 @@
-import { connect, demo } from './backend.js?v=16';
-import { kst, weekStart, addDays, thursday, rank, parseCapture, nicknameOk, HEART_START, HEART_LIMIT, ITEMS, JERSEYS, STOPS, LAP, laps, nextStop } from './core.js?v=16';
-import { recordsToExcel } from './excel.js?v=16';
-import { start, stop, playing, setTrack } from './music.js?v=16';
-import { createVillage, portrait } from './village.js?v=16';
-import { globe, place } from './earth.js?v=16';
-import { createGame } from './game.js?v=16';
-import * as fx from './sound.js?v=16';
-import { SPOTS } from './map.js?v=16';
+import { connect, demo } from './backend.js?v=17';
+import { kst, weekStart, addDays, thursday, rank, parseCapture, nicknameOk, HEART_START, HEART_LIMIT, ITEMS, JERSEYS, STOPS, LAP, laps, nextStop } from './core.js?v=17';
+import { recordsToExcel } from './excel.js?v=17';
+import { start, stop, playing, setTrack } from './music.js?v=17';
+import { createVillage, portrait } from './village.js?v=17';
+import { globe, place } from './earth.js?v=17';
+import { createGame } from './game.js?v=17';
+import * as fx from './sound.js?v=17';
+import { SPOTS } from './map.js?v=17';
 
 const $ = id => document.getElementById(id);
 const km = v => `${(Math.round(v * 100) / 100).toLocaleString('ko-KR')}km`;
