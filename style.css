@@ -160,3 +160,4 @@ figcaption{padding-top:8px;text-align:center}
 #mnote{text-wrap:balance}
 @media (max-height:640px){#stage:has(#gcover:not([hidden])) #ride{height:236px}}
 #monthly{word-break:keep-all}
+#lookhelp{margin-top:18px;padding-top:12px;border-top:1px solid #0002}

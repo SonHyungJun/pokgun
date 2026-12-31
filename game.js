@@ -1,6 +1,6 @@
 // 안전거리 유지 게임의 화면과 버튼. 규칙은 ride.js
-import { create, step, warning } from './ride.js?v=11';
-import { rider, poly, box, oval, line, tree, C } from './village.js?v=11';
+import { create, step, warning } from './ride.js?v=12';
+import { rider, poly, box, oval, line, tree, C } from './village.js?v=12';
 
 const TAU = Math.PI * 2, PX = 30, WHEEL = 25.5; // PX: 1m의 그림 크기, WHEEL: 라이더 중심에서 바퀴 끝까지
 const hills = (c, col, x, w, base, high) => { c.fillStyle = col; c.beginPath(); c.moveTo(-60, base); for (let i = -1; i < 9; i++) { const a = i * w - x % w; c.quadraticCurveTo(a + w / 4, base - high, a + w / 2, base - high * .45); c.quadraticCurveTo(a + w * .8, base - high * .9, a + w, base - high * .2); } c.lineTo(9 * w, base); c.fill(); };
