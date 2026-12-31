@@ -7,6 +7,8 @@ export const BUILDINGS = [
   { id: 'rank', no: 3, name: '랭킹 확인소', x: 640, y: 795, w: 144, h: 122, door: { x: 645, y: 828 } },
   { id: 'admin', no: 4, name: '관리자 숙소', x: 520, y: 582, w: 118, h: 88, door: { x: 545, y: 606 } },
 ];
+// 지도 오른쪽 빈터의 라이딩 사진 전광판
+export const BOARD = { id: 'photo', name: '라이딩 사진', x: 1015, y: 1150, w: 268, h: 232, door: { x: 1000, y: 1192 } };
 const ROAD = [[415,1450],[425,1370],[450,1300],[545,1260],[680,1242],[800,1185],[790,1105],[690,1062],[570,1046],[430,1015],[375,940],[430,865],[560,834],[710,820],[815,745],[780,665],[670,624],[545,606],[470,612]];
 const RIVER = [[455,452],[395,500],[312,565],[262,650],[300,760],[240,880],[205,1000],[250,1120],[190,1240],[150,1370],[165,1520]];
 
@@ -29,7 +31,7 @@ export const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 export const nearest = (line, p) => line.reduce((best, q, i) => dist(q, p) < dist(line[best], p) ? i : best, 0);
 // 일반 회원의 길은 3번 건물을 지나 전망대에서 끝난다
 export const roadFor = admin => admin ? fullRoad : fullRoad.slice(0, nearest(fullRoad, { x: 800, y: 760 }) + 1);
-export const buildingsFor = admin => BUILDINGS.filter(b => admin || b.id !== 'admin');
+export const buildingsFor = admin => [...BUILDINGS.filter(b => admin || b.id !== 'admin'), BOARD];
 
 export const walkable = (p, admin) => p.x > 30 && p.x < W - 30 && p.y > TOP && p.y < H - 30
   && !buildingsFor(admin).some(b => Math.abs(p.x - b.x) < b.w / 2 + 10 && p.y > b.y - b.h * .55 && p.y < b.y + 6)
@@ -37,7 +39,7 @@ export const walkable = (p, admin) => p.x > 30 && p.x < W - 30 && p.y > TOP && p
 
 // 지금 자리에서 가까운 길로 올라선 뒤, 길을 따라 건물 문 앞까지
 export const route = (from, id, admin) => {
-  const door = BUILDINGS.find(b => b.id === id).door, road = roadFor(admin);
+  const door = [...BUILDINGS, BOARD].find(b => b.id === id).door, road = roadFor(admin);
   const a = nearest(road, from), b = nearest(road, door);
   const mid = a <= b ? road.slice(a, b + 1) : road.slice(b, a + 1).reverse();
   return [...mid, door];

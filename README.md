@@ -10,7 +10,7 @@
 3. **SQL Editor**: `supabase/schema.sql` 전체를 붙여넣고, `'바꿔주세요'`를 초대코드로 바꾼 뒤 **Run**
    (초대코드는 여기에만 입력하고 GitHub에는 올리지 마세요)
 4. **Project Settings → API Keys**: Project URL과 **publishable(anon) 키**를 `config.js`에 입력
-   이어서 새 창에 `supabase/village.sql` 전체를 붙여넣고 **Run** (하트와 새 점수. 이미 쓰던 앱을 업데이트할 때는 이 파일만 실행)
+   이어서 새 창에 `supabase/village.sql` 전체를 붙여넣고 **Run** (하트, 새 점수, 음악과 사진. 이미 쓰던 앱을 업데이트할 때는 이 파일만 실행)
 5. 앱에서 본인 아이디로 가입한 뒤 SQL Editor에서 실행:
    `update public.profiles set is_admin = true where nickname = '내아이디';`
 
@@ -38,6 +38,8 @@
 
 ## 관리자 기능
 - **기록 다운로드**: 누적된 전체 기록과 회원별 합계를 `.xlsx`로 받습니다.
+- **배경음악**: MP3·M4A를 올리고 앱에 나올 곡을 고릅니다. 허락받은 음악만 올려 주세요.
+- **라이딩 사진**: 올린 사진이 지도 오른쪽 전광판에 나옵니다(최근 10장, 눌러서 전체 보기).
 - **전체기록 초기화**: 확인 후 모든 기록과 캡처를 지웁니다. 되돌릴 수 없으며, 회원 계정은 남습니다.
 
 ## 시험

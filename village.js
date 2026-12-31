@@ -1,5 +1,5 @@
 // 포스터풍 자전거 마을을 캔버스에 그리고, 라이더를 움직인다
-import { W, H, START, BUILDINGS, river, roadFor, buildingsFor, walkable, route, length, speedFor, dist, nearest } from './map.js?v=5';
+import { W, H, START, BUILDINGS, BOARD, river, roadFor, buildingsFor, walkable, route, length, speedFor, dist, nearest } from './map.js?v=5';
 
 const C = { ink: '#1b2b38', cream: '#f8e3b8', gold: '#fdd017', teal: '#1f5f73', red: '#c8452f', wood: '#8a5a35' };
 const TAU = Math.PI * 2;
@@ -93,10 +93,19 @@ const draw = {
     c.strokeStyle = C.gold; c.lineWidth = 3; c.beginPath(); c.arc(-6, -56, 4, 0, TAU); c.moveTo(-2, -56); c.lineTo(10, -56); c.moveTo(6, -56); c.lineTo(6, -51); c.moveTo(10, -56); c.lineTo(10, -51); c.stroke();
   },
 };
+// 지도 오른쪽 전광판. now와 next는 미리 줄여 둔 사진, mix는 겹쳐 넘어가는 정도(0~1)
+const board = (c, now, next, mix) => {
+  shadow(c, 128); for (const x of [-92, 92]) { box(c, '#6b4528', x - 6, -60, 12, 62, 2); box(c, C.wood, x - 6, -60, 6, 62, 2); }
+  box(c, '#5f3f26', -134, -226, 268, 182, 8); box(c, C.wood, -134, -230, 268, 180, 8); box(c, C.cream, -124, -220, 248, 160, 3); box(c, C.ink, -119, -215, 238, 150, 2);
+  for (const [x, y] of [[-129, -225], [129, -225], [-129, -55], [129, -55]]) oval(c, C.gold, x, y, 2.6);
+  if (now) { c.drawImage(now, -119, -215, 238, 150); if (next && mix > 0) { c.globalAlpha = mix; c.drawImage(next, -119, -215, 238, 150); c.globalAlpha = 1; } return; }
+  poly(c, '#5b8fa0', -119,-215, 119,-215, 119,-65, -119,-65); poly(c, '#33525f', -119,-65, -30,-168, 50,-65); poly(c, '#8b765b', -30,-168, 50,-65, -14,-65); oval(c, C.gold, 78, -184, 13);
+  c.fillStyle = '#fff8e8'; c.textAlign = 'center'; c.font = '21px "Black Han Sans","Malgun Gothic",sans-serif'; c.fillText('멋진 사진을 기다립니다', 0, -84);
+};
 const label = (c, b, on) => {
-  c.font = '19px "Black Han Sans","Malgun Gothic",sans-serif'; const w = c.measureText(b.name).width + 42, y = -b.h - (b.id === 'rank' ? 46 : 36);
-  box(c, '#0b221866', -w / 2 + 2, y + 3, w, 28, 14); box(c, on ? C.gold : C.cream, -w / 2, y, w, 28, 14); oval(c, C.ink, -w / 2 + 14, y + 14, 10);
-  c.textAlign = 'center'; c.fillStyle = C.cream; c.font = '15px "Black Han Sans",sans-serif'; c.fillText(b.no, -w / 2 + 14, y + 19.5); c.fillStyle = C.ink; c.font = '19px "Black Han Sans","Malgun Gothic",sans-serif'; c.fillText(b.name, 11, y + 21);
+  const pin = b.no ? 24 : 0; c.font = '19px "Black Han Sans","Malgun Gothic",sans-serif'; const w = c.measureText(b.name).width + 18 + pin, y = -b.h - (b.id === 'rank' ? 46 : 36);
+  box(c, '#0b221866', -w / 2 + 2, y + 3, w, 28, 14); box(c, on ? C.gold : C.cream, -w / 2, y, w, 28, 14); if (pin) oval(c, C.ink, -w / 2 + 14, y + 14, 10);
+  c.textAlign = 'center'; c.fillStyle = C.cream; c.font = '15px "Black Han Sans",sans-serif'; if (pin) c.fillText(b.no, -w / 2 + 14, y + 19.5); c.fillStyle = C.ink; c.font = '19px "Black Han Sans","Malgun Gothic",sans-serif'; c.fillText(b.name, pin ? 11 : 0, y + 21);
 };
 
 // ── 노란 옷 라이더. dir: side(오른쪽) / up / down, a: 바퀴와 페달 각도 ──
@@ -124,14 +133,14 @@ const rider = (c, dir, flip, a) => {
 export const createVillage = (canvas, { onArrive, onMove }) => {
   const g = canvas.getContext('2d'), calm = matchMedia('(prefers-reduced-motion:reduce)'), keys = new Set();
   let admin = false, pts = roadFor(false), houses = buildingsFor(false), trees = [], scene = null, zoom = 1, cam = { x: 0, y: 0 }, dpr = 1;
-  let me = { ...START }, face = 'up', flip = false, spin = 0, path = null, goal = null, speed = 0, opened = null, running = false, last = 0;
+  let me = { ...START }, face = 'up', flip = false, spin = 0, path = null, goal = null, speed = 0, opened = null, running = false, last = 0, pics = [];
 
   const plant = () => {
     const r = rnd(97); trees = [];
     for (let i = 0; i < 900 && trees.length < 120; i++) {
       const t = { x: r() * W, y: 525 + r() * (H - 540), s: .75 + r() * .55, k: r() > .4 };
       if (dist(pts[nearest(pts, t)], t) < 62 || dist(river[nearest(river, t)], t) < 50) continue;
-      if (BUILDINGS.some(b => Math.abs(t.x - b.x) < b.w / 2 + 34 && t.y > b.y - b.h - 20 && t.y < b.y + 80)) continue;
+      if ([...BUILDINGS, BOARD].some(b => Math.abs(t.x - b.x) < b.w / 2 + 34 && t.y > b.y - b.h - 20 && t.y < b.y + 80) || (t.x > 780 && t.x < 1000 && t.y > 1150 && t.y < 1290)) continue;
       if (trees.some(o => dist(o, t) < 34)) continue;
       trees.push(t);
     }
@@ -139,7 +148,8 @@ export const createVillage = (canvas, { onArrive, onMove }) => {
   };
   const paint = () => { // 움직이지 않는 풍경은 한 번만 그려 둔다
     const k = Math.min(zoom * dpr, 2880 / H); scene = document.createElement('canvas'); scene.width = Math.ceil(W * k); scene.height = Math.ceil(H * k);
-    const c = scene.getContext('2d'); c.scale(k, k); mountains(c); ground(c); water(c); road(c, pts, admin);
+    const c = scene.getContext('2d'); c.scale(k, k); mountains(c); ground(c); water(c); c.lineCap = 'round'; for (const [col, w] of [['#b39c69', 34], ['#cdb988', 26]]) { c.strokeStyle = col; c.lineWidth = w; c.beginPath(); c.moveTo(800, 1185); c.quadraticCurveTo(890, 1215, BOARD.door.x + 20, BOARD.door.y); c.stroke(); }
+    road(c, pts, admin);
     c.save(); c.translate(START.x - 5, START.y + 48); for (let i = 0; i < 10; i++) for (let j = 0; j < 2; j++) box(c, (i + j) % 2 ? C.ink : '#fdfdf8', -24 + i * 4.8, j * 5, 4.8, 5); c.restore();
     trees.forEach(t => tree(c, t));
   };
@@ -150,13 +160,13 @@ export const createVillage = (canvas, { onArrive, onMove }) => {
   };
   const aim = f => { // 라이더를 따라가되 지도 밖은 보이지 않게
     const vw = canvas.width / dpr / zoom, vh = canvas.height / dpr / zoom, near = (v, size, max) => Math.max(0, Math.min(max - size, v - size / 2));
-    const x = near(W / 2 + (me.x - W / 2) * .55, vw, W), y = near(me.y - vh * .06, vh, H); cam.x += (x - cam.x) * f; cam.y += (y - cam.y) * f;
+    const x = near(W / 2 + (me.x - W / 2) * .55 + Math.max(0, me.x - 780) * 1.2, vw, W), y = near(me.y - vh * .06, vh, H); cam.x += (x - cam.x) * f; cam.y += (y - cam.y) * f;
   };
   const here = () => houses.find(b => dist(b.door, me) < 44);
   const frame = () => {
     if (!scene) return; const t = calm.matches ? 1 : performance.now() / 1000, k = zoom * dpr;
     g.setTransform(k, 0, 0, k, -cam.x * k, -cam.y * k); g.drawImage(scene, 0, 0, W, H);
-    const at = here(), items = houses.map(b => ({ y: b.y, f: () => { g.save(); g.translate(b.x, b.y); draw[b.id](g, t); label(g, b, b === at || b.id === goal); g.restore(); } }));
+    const at = here(), items = houses.map(b => ({ y: b.y, f: () => { g.save(); g.translate(b.x, b.y); if (b === BOARD) { const n = pics.length, u = performance.now() / 5000, i = calm.matches ? 0 : Math.floor(u); board(g, pics[i % n], pics[(i + 1) % n], calm.matches || n < 2 ? 0 : Math.max(0, (u % 1 - .86) / .14)); } else draw[b.id](g, t); label(g, b, b === at || b.id === goal); g.restore(); } }));
     items.push({ y: me.y, f: () => { g.save(); g.translate(me.x, me.y); g.scale(1.2, 1.2); rider(g, face, flip, spin); g.restore(); } });
     for (const o of trees) if (o.y > me.y && o.y - me.y < 100 && Math.abs(o.x - me.x) < 60) items.push({ y: o.y, f: () => tree(g, o) }); // 라이더 앞에 있는 나무
     items.sort((a, b) => a.y - b.y).forEach(i => i.f());
@@ -203,6 +213,8 @@ export const createVillage = (canvas, { onArrive, onMove }) => {
     goTo,
     press: (d, on) => { if (on) { keys.add(d); onMove?.(); } else keys.delete(d); },
     setAdmin(v) { if (v === admin && trees.length) return; admin = v; pts = roadFor(v); houses = buildingsFor(v); if (!walkable(me, v)) me = { ...START }; plant(); if (running) resize(); },
+    // 전광판 크기로 줄여 두어 큰 사진을 계속 들고 있지 않게 한다
+    setPhotos(images) { pics = images.map(im => { const k = document.createElement('canvas'), w = im.naturalWidth, h = im.naturalHeight, s = Math.max(714 / w, 450 / h); k.width = 714; k.height = 450; k.getContext('2d').drawImage(im, (714 - w * s) / 2, (450 - h * s) / 2, w * s, h * s); return k; }); if (running) frame(); },
     home() { me = { ...START }; face = 'up'; flip = false; path = goal = opened = null; },
     start() { if (running) return; running = true; if (!trees.length) plant(); keys.clear(); resize(); last = performance.now(); requestAnimationFrame(loop); },
     stop() { running = false; keys.clear(); path = goal = null; },

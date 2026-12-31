@@ -101,3 +101,15 @@ body.play{overflow:hidden}
 @media (min-width:800px){.tabs{display:none}.cols{grid-template-columns:3fr 2fr;gap:24px}}
 @media (max-width:799px){.cols>section:not(.on){display:none}.ranks{font-size:12px}}
 @media (prefers-reduced-motion:reduce){#splash{transition:none}#splash img{animation:none}}
+
+/* 라이딩 사진 */
+#thumb{position:absolute;left:10px;top:calc(122px + env(safe-area-inset-top));width:112px;min-height:0;padding:5px;border:0;border-radius:10px;background:var(--cream);color:var(--ink);box-shadow:0 4px 12px #0006;font:13px "Gowun Dodum",sans-serif}
+#thumb img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:6px;margin-bottom:3px}
+@media (min-width:800px){#thumb{display:none}}
+#panel:has([data-panel=photo]:not([hidden])){width:min(860px,calc(100% - 20px))}
+figure{margin:0 0 12px}#shot{display:block;width:100%;max-height:66dvh;object-fit:contain;background:var(--ink);border-radius:8px}
+figcaption{padding-top:8px;text-align:center}
+#turn>button{flex:0 1 120px}
+.media{list-style:none;margin:0 0 10px;padding:0}
+.media li{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid #0002}
+.media span{flex:1;overflow-wrap:anywhere}.media img{width:72px;height:54px;object-fit:cover;border-radius:6px}.media button{flex:none;font-size:14px}

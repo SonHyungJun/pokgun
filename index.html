@@ -39,9 +39,10 @@
     <b id="hello"></b>
     <button class="music" type="button" aria-pressed="false">음악 켜기</button>
     <button id="logout" type="button">로그아웃</button>
-    <nav aria-label="바로가기"><button type="button" data-open="cert">인증센터</button><button type="button" data-open="plaza">칭찬의 광장</button><button type="button" data-open="rank">랭킹 확인소</button><button type="button" data-open="admin" hidden>관리자 숙소</button></nav>
+    <nav aria-label="바로가기"><button type="button" data-open="cert">인증센터</button><button type="button" data-open="plaza">칭찬의 광장</button><button type="button" data-open="rank">랭킹 확인소</button><button type="button" data-open="admin" hidden>관리자 숙소</button><button type="button" data-open="photo">라이딩 사진</button></nav>
     <p class="note demo" hidden>체험 모드: 기록은 이 기기에만 저장됩니다.</p>
   </header>
+  <button id="thumb" type="button" aria-label="라이딩 사진 크게 보기" hidden><img alt=""><span>라이딩 사진</span></button>
   <p id="hint">건물을 누르면 자전거가 달려갑니다</p>
   <div id="pad" aria-label="방향 버튼" role="group"><button type="button" data-dir="up" aria-label="위로">▲</button><button type="button" data-dir="left" aria-label="왼쪽으로">◀</button><button type="button" data-dir="right" aria-label="오른쪽으로">▶</button><button type="button" data-dir="down" aria-label="아래로">▼</button></div>
 </main>
@@ -103,11 +104,25 @@
     </div>
   </section>
 
+  <section data-panel="photo">
+    <figure><img id="shot" alt=""><figcaption id="caption"></figcaption></figure>
+    <div class="row" id="turn"><button id="prev" type="button" class="ghost">이전</button><span id="count"></span><button id="next" type="button" class="ghost">다음</button></div>
+  </section>
+
   <section data-panel="admin">
     <div class="row"><button id="excel" type="button">기록 다운로드</button><button id="clear" type="button" class="danger">전체기록 초기화</button></div>
     <h3>주간 기록 관리</h3>
     <label>주간 선택 <select id="aweek"></select></label>
     <ul id="alist"></ul>
+    <h3>배경음악</h3>
+    <p class="small">고른 곡이 모든 회원에게 나옵니다. MP3나 M4A, 15MB까지 올릴 수 있습니다. 직접 만들었거나 사용 허락을 받은 음악만 올려 주세요.</p>
+    <ul id="songs" class="media"></ul>
+    <label class="upload">음악 올리기<input id="songfile" type="file" accept=".mp3,.m4a,audio/mpeg,audio/mp4"></label>
+    <h3>라이딩 사진</h3>
+    <p class="small">올린 사진은 지도 오른쪽 전광판에 나옵니다. 사진 속 촬영 위치 정보는 자동으로 지웁니다. 얼굴이 나온 분께는 먼저 허락을 받아 주세요.</p>
+    <label>사진 설명 (선택) <input id="phototitle" maxlength="60" placeholder="예: 업힐왕, 북악스카이웨이"></label>
+    <label class="upload">사진 올리기<input id="photofile" type="file" accept="image/*" multiple></label>
+    <ul id="photos" class="media"></ul>
     <h3>비밀번호 초기화</h3>
     <form id="reset"><label>아이디 <input name="nickname" required></label><label>새 비밀번호 <input name="password" type="password" minlength="6" required autocomplete="new-password"></label><button>비밀번호 초기화</button></form>
   </section>

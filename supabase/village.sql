@@ -1,4 +1,4 @@
--- '안장 위의 제왕' 마을 업데이트: 하트(좋아요)와 새 점수. schema.sql을 실행한 뒤 한 번 실행합니다.
+-- '안장 위의 제왕' 마을 업데이트: 하트(좋아요), 새 점수, 음악과 라이딩 사진. schema.sql을 실행한 뒤 한 번 실행합니다.
 -- 회원과 기록은 지우거나 바꾸지 않습니다. 다시 실행해도 안전합니다.
 begin;
 
@@ -77,6 +77,50 @@ $$;
 
 revoke execute on function public.set_like(uuid, boolean), public.plaza(), public.rankings(date, date), public.admin_hearts() from public, anon;
 grant execute on function public.set_like(uuid, boolean), public.plaza(), public.rankings(date, date), public.admin_hearts() to authenticated;
+
+-- 관리자가 올리는 배경음악과 라이딩 사진. 회원은 보고 듣기만 가능
+create table if not exists public.media (
+  id uuid primary key default gen_random_uuid(),
+  kind text not null check (kind in ('music', 'photo')),
+  title text not null default '' check (length(title) <= 60),
+  path text not null unique check (path ~ '^(music|photo)/[0-9a-f-]{36}[.](mp3|m4a|jpg)$'),
+  active boolean not null default false,  -- 음악: 지금 앱에서 나오는 곡
+  created_at timestamptz not null default now()
+);
+create unique index if not exists media_one_music on public.media (active) where active;
+alter table public.media enable row level security;
+revoke all on public.media from public, anon, authenticated;
+grant select, insert, delete on public.media to authenticated;
+drop policy if exists "회원은 음악과 사진 조회" on public.media;
+create policy "회원은 음악과 사진 조회" on public.media for select to authenticated using (true);
+drop policy if exists "관리자만 등록" on public.media;
+create policy "관리자만 등록" on public.media for insert to authenticated with check (public.is_admin() and not active);
+drop policy if exists "관리자만 삭제" on public.media;
+create policy "관리자만 삭제" on public.media for delete to authenticated using (public.is_admin());
+
+-- 앱에서 나올 곡 고르기. null이면 기본곡 '시티 라이딩'
+create or replace function public.set_music(p_id uuid) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  if not public.is_admin() then raise exception '관리자만 가능합니다'; end if;
+  update public.media set active = false where active;
+  if p_id is not null then
+    update public.media set active = true where id = p_id and kind = 'music';
+    if not found then raise exception '없는 음악입니다'; end if;
+  end if;
+end $$;
+revoke execute on function public.set_music(uuid) from public, anon;
+grant execute on function public.set_music(uuid) to authenticated;
+
+-- 파일 보관소 (비공개: 로그인한 회원만, 파일 하나에 15MB까지)
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('media', 'media', false, 15728640, array['image/jpeg', 'audio/mpeg', 'audio/mp4']) on conflict (id) do nothing;
+drop policy if exists "음악과 사진 파일 조회" on storage.objects;
+create policy "음악과 사진 파일 조회" on storage.objects for select to authenticated using (bucket_id = 'media');
+drop policy if exists "음악과 사진 파일 등록" on storage.objects;
+create policy "음악과 사진 파일 등록" on storage.objects for insert to authenticated with check (bucket_id = 'media' and public.is_admin());
+drop policy if exists "음악과 사진 파일 삭제" on storage.objects;
+create policy "음악과 사진 파일 삭제" on storage.objects for delete to authenticated using (bucket_id = 'media' and public.is_admin());
 
 commit;
 notify pgrst, 'reload schema';  -- 앱이 새 기능을 바로 찾게 함

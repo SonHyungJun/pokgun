@@ -1,9 +1,9 @@
 import { connect, demo } from './backend.js?v=5';
 import { kst, weekStart, addDays, thursday, rank, parseCapture, nicknameOk, HEART_START, HEART_LIMIT } from './core.js?v=5';
 import { recordsToExcel } from './excel.js?v=5';
-import { toggle } from './music.js?v=3';
+import { toggle, setTrack } from './music.js?v=5';
 import { createVillage } from './village.js?v=5';
-import { BUILDINGS } from './map.js?v=5';
+import { BUILDINGS, BOARD } from './map.js?v=5';
 
 const $ = id => document.getElementById(id);
 const km = v => `${(Math.round(v * 100) / 100).toLocaleString('ko-KR')}km`;
@@ -107,14 +107,15 @@ const gate = on => { $('gate').hidden = !on; $('home').hidden = on; };
 const open = run(async (id, rode) => {
   if (!me || $('panel').open || (id === 'admin' && !me.isAdmin)) return;
   village.stop(); toast('');
-  $('ptitle').textContent = BUILDINGS.find(b => b.id === id).name;
+  $('ptitle').textContent = [...BUILDINGS, BOARD].find(b => b.id === id).name;
   for (const s of document.querySelectorAll('[data-panel]')) s.hidden = s.dataset.panel !== id;
   if (id === 'cert') { drawMine(); gate(rode); }
   $('panel').showModal(); $('panel').scrollTop = 0;
   if (id === 'cert' && rode) $('gateyes').focus();
   if (id === 'plaza') { $('left').textContent = '불러오는 중입니다.'; $('people').replaceChildren(); await drawPlaza(true); }
   if (id === 'rank') { fillKeys(); await loadMine(); await drawRank(); }
-  if (id === 'admin') await drawAdmin();
+  if (id === 'photo') { shot = 0; drawShot(); }
+  if (id === 'admin') { drawMedia(); await drawAdmin(); }
 });
 const shut = () => $('panel').close();
 $('panel').onclose = () => { close(); toast($('toast').textContent); if (me) village.start(); };
@@ -132,6 +133,60 @@ for (const b of document.querySelectorAll('[data-dir]')) {
   b.oncontextmenu = e => e.preventDefault();
 }
 
+// ── 음악과 라이딩 사진 ──
+let media = [], shot = 0, turn;
+const photos = () => media.filter(m => m.kind === 'photo');
+const picture = url => new Promise(done => { const im = new Image(); im.onload = () => done(im); im.onerror = () => done(null); im.src = url; });
+const useMedia = async () => {
+  setTrack(media.find(m => m.active)?.url || null);
+  const mine = media, list = photos().slice(0, 10); // 전광판에는 최근 10장
+  const loaded = (await Promise.all(list.map(p => picture(p.url)))).filter(Boolean);
+  if (mine !== media) return;
+  village.setPhotos(loaded);
+  let i = 0; const img = $('thumb').querySelector('img'), step = () => { img.src = loaded[i++ % loaded.length].src; };
+  clearInterval(turn); $('thumb').hidden = !loaded.length;
+  if (loaded.length) { step(); if (loaded.length > 1 && !matchMedia('(prefers-reduced-motion:reduce)').matches) turn = setInterval(step, 5000); }
+};
+const loadMedia = async () => { media = await api.media(); await useMedia(); };
+const drawShot = () => {
+  const list = photos(), p = list[shot];
+  $('shot').hidden = !p; $('turn').hidden = list.length < 2;
+  $('caption').textContent = p ? p.title : '아직 올라온 사진이 없습니다. 멋진 라이딩 사진은 관리자에게 보내 주세요.';
+  if (p) { $('shot').src = p.url; $('shot').alt = p.title || '회원이 찍은 라이딩 사진'; $('count').textContent = `${shot + 1} / ${list.length}`; }
+};
+const flip = n => { shot = (shot + n + photos().length) % photos().length; drawShot(); };
+$('prev').onclick = () => flip(-1); $('next').onclick = () => flip(1); $('thumb').onclick = () => open('photo');
+const drawMedia = () => {
+  const button = (text, cls, act) => { const b = document.createElement('button'); b.type = 'button'; b.className = cls; b.textContent = text; b.onclick = run(async () => { b.disabled = true; try { await act(); } finally { b.disabled = false; } }); return b; };
+  const item = (name, ...rest) => { const li = document.createElement('li'), s = document.createElement('span'); s.textContent = name; li.append(...rest.filter(x => x.tagName === 'IMG'), s, ...rest.filter(x => x.tagName !== 'IMG')); return li; };
+  const drop = m => button('삭제', 'ghost', async () => { if (!confirm(`'${m.title || '사진'}'을(를) 삭제할까요?`)) return; await api.dropMedia(m); await loadMedia(); drawMedia(); });
+  const pick = (id, on) => { const b = button(on ? '나오는 중' : '이 곡으로', on ? '' : 'ghost', async () => { await api.setMusic(id); await loadMedia(); drawMedia(); toast('배경음악을 바꿨습니다.'); }); b.disabled = on; return b; };
+  const songs = media.filter(m => m.kind === 'music');
+  $('songs').replaceChildren(item('시티 라이딩 (기본)', pick(null, !songs.some(m => m.active))), ...songs.map(m => item(m.title, pick(m.id, m.active), drop(m))));
+  $('photos').replaceChildren(...photos().map(p => { const im = document.createElement('img'); im.src = p.url; im.alt = ''; im.loading = 'lazy'; return item(p.title || '설명 없음', im, drop(p)); }));
+};
+const uploading = (input, work) => run(async () => {
+  const files = [...input.files]; input.value = ''; if (!files.length) return;
+  input.disabled = true; try { await work(files); } finally { input.disabled = false; await loadMedia(); drawMedia(); }
+});
+$('songfile').onchange = uploading($('songfile'), async ([f]) => {
+  const ext = f.name.toLowerCase().match(/[.](mp3|m4a)$/)?.[1];
+  if (!ext) throw new Error('MP3나 M4A 파일만 올릴 수 있습니다.');
+  if (f.size > 15 * 1024 * 1024) throw new Error('파일이 15MB보다 큽니다. 더 작은 파일을 올려 주세요.');
+  toast('음악을 올리는 중입니다.');
+  await api.addMedia('music', f, f.name.slice(0, -4).slice(0, 60) || '새 음악', ext);
+  toast("음악을 올렸습니다. '이 곡으로'를 누르면 앱에 나옵니다.");
+});
+$('photofile').onchange = uploading($('photofile'), async files => {
+  const title = $('phototitle').value.trim(); let n = 0;
+  for (const f of files) {
+    toast(`사진을 올리는 중입니다. (${n + 1}/${files.length})`);
+    let small; try { small = await shrink(f, 1600, 400000); } catch { throw new Error(`'${f.name}'은 열 수 없는 사진입니다. JPG나 PNG로 올려 주세요. (${n}장은 올렸습니다)`); }
+    await api.addMedia('photo', small, title, 'jpg'); n++;
+  }
+  $('phototitle').value = ''; toast(`사진 ${n}장을 올렸습니다.`);
+});
+
 const loadMine = async () => {
   records = await api.myRecords();
   $('tkm').textContent = km(records.reduce((s, r) => s + r.km, 0));
@@ -143,6 +198,7 @@ const refresh = async () => {
   me = await api.me();
   if (me) { await loadMine(); $('hello').textContent = `${me.nickname} 님`; village.setAdmin(me.isAdmin); document.querySelector('[data-open=admin]').hidden = !me.isAdmin; }
   show();
+  if (me) loadMedia().catch(() => {}); // 음악과 사진은 없어도 앱은 쓸 수 있다
 };
 let ready = false; // 시작 화면이 끝났는지
 const show = () => {
@@ -160,19 +216,19 @@ $('auth').onsubmit = run(async e => {
   await api[up ? 'signUp' : 'signIn'](nickname, f.password.value, f.invite.value.trim());
   f.reset(); toast(''); await refresh();
 });
-$('logout').onclick = run(async () => { await api.signOut(); toast(''); village.home(); $('hint').hidden = false; await refresh(); });
+$('logout').onclick = run(async () => { await api.signOut(); toast(''); media = []; useMedia(); village.home(); $('hint').hidden = false; await refresh(); });
 
 // 긴 변 1280px JPEG로 줄여 100KB 안팎으로 압축
-const shrink = async file => {
+const shrink = async (file, side = 1280, most = 120000) => {
   const bmp = await createImageBitmap(file);
-  const scale = Math.min(1, 1280 / Math.max(bmp.width, bmp.height));
+  const scale = Math.min(1, side / Math.max(bmp.width, bmp.height));
   const c = document.createElement('canvas');
   c.width = Math.round(bmp.width * scale); c.height = Math.round(bmp.height * scale);
   c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
   let blob;
   for (const q of [0.8, 0.65, 0.5, 0.38]) {
     blob = await new Promise(r => c.toBlob(r, 'image/jpeg', q));
-    if (blob.size <= 120000) break;
+    if (blob.size <= most) break;
   }
   return blob;
 };
