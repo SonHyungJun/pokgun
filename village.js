@@ -1,65 +1,19 @@
 // 포스터풍 자전거 마을을 캔버스에 그리고, 라이더를 움직인다
-import { W, H, START, BUILDINGS, BOARD, EARTH, GAME, SPOTS, STAND, river, roadFor, buildingsFor, walkable, route, length, speedFor, dist, nearest } from './map.js?v=13';
-import { globe, place } from './earth.js?v=13';
+import { W, H, START, BUILDINGS, BOARD, EARTH, GAME, STAND, roadFor, buildingsFor, walkable, route, length, speedFor, dist } from './map.js?v=14';
+import { landscape, plant, tree } from './scenery.js?v=14';
+import { globe, place } from './earth.js?v=14';
 
 export const C = { ink: '#1b2b38', cream: '#f8e3b8', gold: '#fdd017', teal: '#1f5f73', red: '#c8452f', wood: '#8a5a35' };
 const TAU = Math.PI * 2;
-const rnd = seed => () => (seed = seed * 16807 % 2147483647) / 2147483647;
 
 export const poly = (c, fill, ...p) => { c.fillStyle = fill; c.beginPath(); for (let i = 0; i < p.length; i += 2) c.lineTo(p[i], p[i + 1]); c.closePath(); c.fill(); };
 export const box = (c, fill, x, y, w, h, r = 0) => { c.fillStyle = fill; c.beginPath(); c.roundRect(x, y, w, h, r); c.fill(); };
 export const oval = (c, fill, x, y, rx, ry = rx) => { c.fillStyle = fill; c.beginPath(); c.ellipse(x, y, rx, ry, 0, 0, TAU); c.fill(); };
 export const line = (c, stroke, w, ...p) => { c.strokeStyle = stroke; c.lineWidth = w; c.beginPath(); for (let i = 0; i < p.length; i += 2) c.lineTo(p[i], p[i + 1]); c.stroke(); };
-const trace = (c, pts) => { c.beginPath(); pts.forEach(p => c.lineTo(p.x, p.y)); };
 const heart = (c, fill, x, y, s) => { c.fillStyle = fill; c.beginPath(); c.moveTo(x, y + s); c.bezierCurveTo(x - s * 1.7, y - s * .2, x - s * .8, y - s * 1.3, x, y - s * .4); c.bezierCurveTo(x + s * .8, y - s * 1.3, x + s * 1.7, y - s * .2, x, y + s); c.fill(); };
 
-// ── 배경: 하늘, 구름, 큰 산, 언덕 ──
-const cloud = (c, x, y, s) => {
-  c.fillStyle = '#dcc79f'; c.beginPath(); for (const [a, b, r] of [[-52,4,24],[-20,-8,34],[20,-18,42],[60,0,30],[92,10,18]]) { c.moveTo(x + a * s + r * s, y + b * s); c.arc(x + a * s, y + b * s, r * s, 0, TAU); } c.fill();
-  c.fillStyle = '#f6e6c4'; c.beginPath(); for (const [a, b, r] of [[-48,-2,22],[-18,-16,31],[22,-26,38],[60,-8,26]]) { c.moveTo(x + a * s + r * s, y + b * s); c.arc(x + a * s, y + b * s, r * s, 0, TAU); } c.fill();
-};
-const mountains = c => {
-  const sky = c.createLinearGradient(0, 0, 0, 430); sky.addColorStop(0, '#2f7186'); sky.addColorStop(1, '#8fc0c8'); c.fillStyle = sky; c.fillRect(0, 0, W, 520);
-  cloud(c, 210, 235, 1.25); cloud(c, 930, 215, 1.45); cloud(c, 1130, 300, .9); cloud(c, 40, 320, .9);
-  poly(c, '#6fa0ab', 0,430, 90,330, 170,372, 260,300, 350,372, 420,345, 480,430); poly(c, '#6fa0ab', 720,430, 830,325, 900,362, 1000,290, 1090,360, 1200,310, 1200,430);
-  poly(c, '#d9dccb', 260,300, 286,322, 264,334, 240,317); poly(c, '#d9dccb', 1000,290, 1030,312, 1004,328, 976,308);
-  // 포스터의 뾰족한 산: 왼쪽은 그늘, 오른쪽은 햇빛
-  poly(c, '#33525f', 600,95, 540,165, 505,225, 440,290, 370,390, 250,480, 610,500, 625,250);
-  poly(c, '#8b765b', 600,95, 650,175, 700,225, 740,310, 830,395, 960,480, 610,500, 585,330, 612,240, 590,160);
-  poly(c, '#a58d6c', 600,95, 632,160, 660,250, 700,330, 668,300, 640,225, 612,170); poly(c, '#a58d6c', 705,240, 740,310, 800,380, 742,350);
-  poly(c, '#4a5c55', 612,240, 650,330, 640,420, 700,480, 600,500, 585,330); poly(c, '#4a5c55', 690,330, 730,400, 800,470, 730,470);
-  poly(c, '#4c6b3f', 250,480, 350,418, 430,448, 520,400, 600,452, 690,412, 790,452, 860,418, 960,480, 960,530, 250,530);
-};
-const ground = c => {
-  const g = c.createLinearGradient(0, 430, 0, H); g.addColorStop(0, '#55753f'); g.addColorStop(.5, '#64803c'); g.addColorStop(1, '#718a3d');
-  c.fillStyle = g; c.beginPath(); c.moveTo(0, 470); c.quadraticCurveTo(250, 420, 560, 478); c.quadraticCurveTo(850, 440, W, 452); c.lineTo(W, H); c.lineTo(0, H); c.fill();
-  // 포스터 언덕의 붓자국 같은 줄무늬
-  const r = rnd(41); c.lineCap = 'round';
-  for (let i = 0; i < 230; i++) { const x = r() * W, y = 510 + r() * (H - 520), l = 26 + r() * 74; c.strokeStyle = r() > .45 ? '#7f963f' : '#4c6d3a'; c.globalAlpha = .55; c.lineWidth = 3 + r() * 5; c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + l / 2, y - 9, x + l, y + 5); c.stroke(); }
-  c.globalAlpha = 1;
-  for (let i = 0; i < 150; i++) { const x = r() * W, y = 530 + r() * (H - 540); oval(c, ['#f8e3b8', '#fdd017', '#e98b6b'][i % 3], x, y, 2.2); oval(c, '#f8e3b8', x + 6, y + 3, 1.6); }
-};
-const water = c => {
-  for (const [col, w] of [['#44623a', 60], ['#cdbd8c', 52], ['#2f7892', 44], ['#4b9ab2', 30]]) { // 산기슭에서 가늘게 시작해 점점 넓어진다
-    c.fillStyle = col; for (let i = 0; i < river.length; i++) { const p = river[i], q = river[i + 1] || p, r = w / 2 * Math.min(1, .16 + i / 48); for (let k = 0; k < 1; k += .34) { c.beginPath(); c.arc(p.x + (q.x - p.x) * k, p.y + (q.y - p.y) * k, r, 0, TAU); c.fill(); } }
-  }
-};
-const road = (c, pts, admin) => {
-  c.lineJoin = c.lineCap = 'round';
-  c.save(); c.translate(0, 9); trace(c, pts); c.strokeStyle = '#3c5531'; c.lineWidth = 60; c.stroke(); c.restore();
-  for (const [col, w] of [['#cfc4a4', 58], ['#8f9490', 48]]) { trace(c, pts); c.strokeStyle = col; c.lineWidth = w; c.stroke(); }
-  if (!admin) { const e = pts.at(-1); oval(c, '#cfc4a4', e.x, e.y, 46, 36); oval(c, '#8f9490', e.x, e.y, 40, 31); } // 길 끝 전망대
-  trace(c, pts); c.strokeStyle = C.cream; c.lineWidth = 3.5; c.setLineDash([18, 16]); c.stroke(); c.setLineDash([]);
-};
-
-// ── 나무와 건물 ──
-export const tree = (c, { x, y, s, k }) => {
-  c.save(); c.translate(x, y); c.scale(s, s); oval(c, '#0b221855', 5, 1, 22, 7);
-  if (k) { box(c, '#5b4128', -3, -12, 6, 13); poly(c, '#1d4736', 0,-66, 20,-30, 13,-31, 25,-9, -25,-9, -13,-31, -20,-30); poly(c, '#2f6446', 0,-66, 20,-30, 13,-31, 25,-9, 3,-9); }
-  else { box(c, '#5b4128', -3, -14, 6, 15); oval(c, '#254f35', 0, -30, 22, 21); oval(c, '#3d6b3a', 6, -35, 15, 14); oval(c, '#5c853f', 10, -39, 7, 6); }
-  c.restore();
-};
-const shadow = (c, w) => { c.fillStyle = '#0b221850'; c.beginPath(); c.ellipse(10, 2, w, 12, 0, 0, TAU); c.fill(); };
+// ── 건물 ──
+const shadow = (c, w) => { c.fillStyle = '#0f3a3f70'; c.beginPath(); c.ellipse(-10, 2, w, 12, 0, 0, TAU); c.fill(); };
 const win = (c, x, y, w = 18, h = 20) => { box(c, C.ink, x - 2, y - 2, w + 4, h + 4, 3); box(c, '#ffe9a3', x, y, w, h, 2); line(c, C.ink, 2, x + w / 2, y, x + w / 2, y + h); };
 const draw = {
   cert(c) { // 카메라와 도장이 있는 인증센터
@@ -185,27 +139,12 @@ export const portrait = (canvas, look, dir = 'up', w = 96, h = 96) => {
 
 export const createVillage = (canvas, { onArrive, onMove }) => {
   const g = canvas.getContext('2d'), calm = matchMedia('(prefers-reduced-motion:reduce)'), keys = new Set();
-  let admin = false, pts = roadFor(false), houses = buildingsFor(false), trees = [], scene = null, zoom = 1, cam = { x: 0, y: 0 }, dpr = 1;
+  let admin = false, pts = roadFor(false), houses = buildingsFor(false), trees = [], scene = null, painted = '', zoom = 1, cam = { x: 0, y: 0 }, dpr = 1;
   let me = { ...START }, face = 'up', flip = false, spin = 0, path = null, goal = null, speed = 0, opened = null, running = false, last = 0, pics = [], look = {}, trip = { at: place(0), text: '0바퀴' }, champs = [], touch = null; // touch: 화면에 댄 손가락 { id, x, y, dx, dy, drag }
 
-  const plant = () => {
-    const r = rnd(97); trees = [];
-    for (let i = 0; i < 900 && trees.length < 120; i++) {
-      const t = { x: r() * W, y: 525 + r() * (H - 540), s: .75 + r() * .55, k: r() > .4 };
-      if (dist(pts[nearest(pts, t)], t) < 62 || dist(river[nearest(river, t)], t) < 50) continue;
-      if (SPOTS.some(b => Math.abs(t.x - b.x) < b.w / 2 + 34 && t.y > b.y - b.h - 20 && t.y < b.y + 80) || (t.x > 700 && t.x < 1000 && Math.abs(t.y - 25 - (1222 + (t.x - 735) * .72)) < 75) || (t.x > 770 && t.x < 950 && t.y > 860 && t.y < 1130) || (t.x > 780 && t.x < 1010 && t.y > 1070 && t.y < 1180)) continue;
-      if (Object.values(STAND).some(s => Math.abs(t.x - s.x) < 62 && t.y > s.y - 100 && t.y < s.y + 70)) continue;
-      if (trees.some(o => dist(o, t) < 34)) continue;
-      trees.push(t);
-    }
-    trees.sort((a, b) => a.y - b.y);
-  };
   const paint = () => { // 움직이지 않는 풍경은 한 번만 그려 둔다
-    const k = Math.min(zoom * dpr, 2880 / H); scene = document.createElement('canvas'); scene.width = Math.ceil(W * k); scene.height = Math.ceil(H * k);
-    const c = scene.getContext('2d'); c.scale(k, k); mountains(c); ground(c); water(c); c.lineCap = 'round'; for (const [col, w] of [['#b39c69', 34], ['#cdb988', 26]]) { c.strokeStyle = col; c.lineWidth = w; c.beginPath(); c.moveTo(735, 1222); c.quadraticCurveTo(845, 1335, BOARD.door.x + 20, BOARD.door.y); c.moveTo(790, 1105); c.quadraticCurveTo(858, 985, EARTH.door.x + 15, EARTH.door.y); c.moveTo(800, 1128); c.quadraticCurveTo(890, 1122, GAME.door.x + 15, GAME.door.y); c.stroke(); }
-    road(c, pts, admin);
-    c.save(); c.translate(START.x - 5, START.y + 48); for (let i = 0; i < 10; i++) for (let j = 0; j < 2; j++) box(c, (i + j) % 2 ? C.ink : '#fdfdf8', -24 + i * 4.8, j * 5, 4.8, 5); c.restore();
-    trees.forEach(t => tree(c, t));
+    const k = Math.min(zoom * dpr, 2880 / H), key = `${k}/${admin}`; if (scene && painted === key) return; painted = key; scene = document.createElement('canvas'); scene.width = Math.ceil(W * k); scene.height = Math.ceil(H * k);
+    const c = scene.getContext('2d'); c.scale(k, k); landscape(c, pts, admin, trees);
   };
   const resize = () => {
     const w = canvas.clientWidth, h = canvas.clientHeight; if (!w || !h) return;
@@ -288,14 +227,14 @@ export const createVillage = (canvas, { onArrive, onMove }) => {
   return {
     goTo,
     press: (d, on) => { if (on) { keys.add(d); onMove?.(); } else keys.delete(d); },
-    setAdmin(v) { if (v === admin && trees.length) return; admin = v; pts = roadFor(v); houses = buildingsFor(v); if (!walkable(me, v)) me = { ...START }; plant(); if (running) resize(); },
+    setAdmin(v) { if (v === admin && trees.length) return; admin = v; pts = roadFor(v); houses = buildingsFor(v); if (!walkable(me, v)) me = { ...START }; trees = plant(pts); if (running) resize(); },
     // 전광판 크기로 줄여 두어 큰 사진을 계속 들고 있지 않게 한다
     setPhotos(images) { pics = images.map(im => { const k = document.createElement('canvas'), w = im.naturalWidth, h = im.naturalHeight, s = Math.max(714 / w, 450 / h); k.width = 714; k.height = 450; k.getContext('2d').drawImage(im, (714 - w * s) / 2, (450 - h * s) / 2, w * s, h * s); return k; }); if (running) frame(); },
     setLook(v) { look = v; if (running) frame(); },
     setChampions(list) { champs = list; if (running) frame(); },
     setTrip(km, text) { trip = { at: place(km), text }; if (running) frame(); },
     home() { me = { ...START }; face = 'up'; flip = false; path = goal = opened = null; },
-    start() { if (running) return; running = true; if (!trees.length) plant(); keys.clear(); resize(); last = performance.now(); requestAnimationFrame(loop); },
+    start() { if (running) return; running = true; if (!trees.length) trees = plant(pts); keys.clear(); resize(); last = performance.now(); requestAnimationFrame(loop); },
     stop() { running = false; keys.clear(); path = goal = touch = null; },
     get state() { return { x: me.x, y: me.y, goal, opened, running, zoom, cam: { ...cam } }; },
   };
