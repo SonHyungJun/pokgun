@@ -1,10 +1,10 @@
-import { connect, demo } from './backend.js?v=7';
-import { kst, weekStart, addDays, thursday, rank, parseCapture, nicknameOk, HEART_START, HEART_LIMIT, ITEMS, JERSEYS, STOPS, LAP, laps, nextStop } from './core.js?v=7';
-import { recordsToExcel } from './excel.js?v=7';
-import { start, stop, playing, setTrack } from './music.js?v=7';
-import { createVillage, portrait } from './village.js?v=7';
-import { globe, place } from './earth.js?v=7';
-import { SPOTS } from './map.js?v=7';
+import { connect, demo } from './backend.js?v=8';
+import { kst, weekStart, addDays, thursday, rank, parseCapture, nicknameOk, HEART_START, HEART_LIMIT, ITEMS, JERSEYS, STOPS, LAP, laps, nextStop } from './core.js?v=8';
+import { recordsToExcel } from './excel.js?v=8';
+import { start, stop, playing, setTrack } from './music.js?v=8';
+import { createVillage, portrait } from './village.js?v=8';
+import { globe, place } from './earth.js?v=8';
+import { SPOTS } from './map.js?v=8';
 
 const $ = id => document.getElementById(id);
 const km = v => `${(Math.round(v * 100) / 100).toLocaleString('ko-KR')}km`;

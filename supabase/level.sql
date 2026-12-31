@@ -5,12 +5,26 @@ begin;
 
 create table if not exists public.looks (
   user_id uuid primary key references public.profiles on delete cascade,
-  bike text not null default 'white' check (bike in ('white', 'red', 'blue', 'mint', 'gold')),
-  helmet text not null default 'white' check (helmet in ('white', 'red', 'blue', 'black')),
+  bike text not null default 'black' constraint looks_bike_colors check (bike in ('black', 'red', 'orange', 'yellow', 'mint', 'white', 'gold')),
+  helmet text not null default 'black' constraint looks_helmet_colors check (helmet in ('black', 'red', 'orange', 'yellow', 'mint', 'white', 'gold')),
   flag boolean not null default false,
   wheel boolean not null default false,
   cape boolean not null default false
 );
+-- 처음 버전(흰색이 기본)을 쓰던 앱이면 색 규칙을 새것으로 바꾼다. 흰색과 파란색은 검정으로 돌아가고, 두 번 실행해도 한 번만 바뀐다
+do $$ begin
+  if not exists (select 1 from pg_constraint where conname = 'looks_bike_colors' and conrelid = 'public.looks'::regclass) then
+    alter table public.looks drop constraint looks_bike_check, drop constraint looks_helmet_check;
+    update public.looks set bike = case when bike in ('white', 'blue') then 'black' else bike end, helmet = case when helmet in ('white', 'blue') then 'black' else helmet end;
+    alter table public.looks alter column bike set default 'black', alter column helmet set default 'black',
+      add constraint looks_bike_colors check (bike in ('black', 'red', 'orange', 'yellow', 'mint', 'white', 'gold')),
+      add constraint looks_helmet_colors check (helmet in ('black', 'red', 'orange', 'yellow', 'mint', 'white', 'gold'));
+  end if;
+end $$;
+-- 자전거와 헬멧 색이 열리는 레벨
+create or replace function public.color_level(p_color text) returns int language sql immutable set search_path = '' as $$
+  select case p_color when 'black' then 0 when 'red' then 10 when 'orange' then 20 when 'yellow' then 30 when 'mint' then 40 when 'white' then 50 when 'gold' then 60 end
+$$;
 alter table public.looks enable row level security;  -- 정책 없음: 아래 함수로만 읽고 쓸 수 있음
 revoke all on public.looks from public, anon, authenticated;
 
@@ -43,8 +57,8 @@ language sql stable security definer set search_path = '' as $$
   t as (select max(w.points) p, max(w.elevation) e, max(w.received) h from w)
   select a.user_id, p.nickname, a.points, a.lv,
     -- 기록이 지워져 레벨이 내려가면 그 레벨의 꾸미기도 벗는다
-    case when l.bike = 'gold' and a.lv >= 50 or l.bike <> 'gold' and a.lv >= 5 then l.bike else 'white' end,
-    case when a.lv >= 10 then coalesce(l.helmet, 'white') else 'white' end,
+    case when a.lv >= public.color_level(l.bike) then l.bike else 'black' end,
+    case when a.lv >= public.color_level(l.helmet) then l.helmet else 'black' end,
     coalesce(l.flag, false) and a.lv >= 20, coalesce(l.wheel, false) and a.lv >= 30, coalesce(l.cape, false) and a.lv >= 100,
     array_remove(array[
       case when w.points > 0 and w.points = t.p then 'yellow' end,
@@ -64,7 +78,8 @@ begin
   if auth.uid() is null then raise exception '로그인이 필요합니다'; end if;
   select floor(m.points / 100)::int into lv from public.member_points(null) m where m.user_id = auth.uid();
   if lv is null then raise exception '회원을 찾을 수 없습니다'; end if;
-  if lv < greatest(case p_bike when 'white' then 0 when 'gold' then 50 else 5 end, case p_helmet when 'white' then 0 else 10 end,
+  if public.color_level(p_bike) is null or public.color_level(p_helmet) is null then raise exception '없는 색입니다'; end if;
+  if lv < greatest(public.color_level(p_bike), public.color_level(p_helmet),
       case when p_flag then 20 else 0 end, case when p_wheel then 30 else 0 end, case when p_cape then 100 else 0 end) then
     raise exception '아직 열리지 않은 꾸미기입니다';
   end if;
@@ -81,10 +96,10 @@ language sql stable security definer set search_path = '' as $$
   from public.records r having auth.uid() is not null
 $$;
 
-revoke execute on function public.member_points(date) from public, anon, authenticated;
+revoke execute on function public.member_points(date), public.color_level(text) from public, anon, authenticated;
 revoke execute on function public.riders(), public.set_look(text, text, boolean, boolean, boolean), public.journey() from public, anon;
 grant execute on function public.riders(), public.set_look(text, text, boolean, boolean, boolean), public.journey() to authenticated;
 
 commit;
 notify pgrst, 'reload schema';  -- 앱이 새 기능을 바로 찾게 함
-select '2차 업데이트 완료' as 결과;
+select '색 업데이트 완료' as 결과;
