@@ -13,9 +13,12 @@ export const range = (kind, key) => { // kind: 'month'(YYYY-MM) | 'year'(YYYY)
   const [y, m] = key.split('-').map(Number);
   return [`${key}-01`, iso(new Date(Date.UTC(y, m, 1)))];
 };
-export const score = (count, km, m) => Math.round((count * 100 + km + m / 20) * 10) / 10;
+export const HEART_START = '2027-01-04'; // 이 주부터 인증점수 30점 + 하트, 그 전 주는 인증점수 100점
+export const HEART_LIMIT = 10; // 일주일에 줄 수 있는 하트
+export const certPoint = week => week >= HEART_START ? 30 : 100;
+export const score = ({ cert, km, m, hearts = 0 }) => Math.round((cert + km + m / 20 + hearts) * 10) / 10;
 export const rank = rows => {
-  const list = rows.map(r => ({ ...r, score: score(r.count, r.km, r.m) }))
+  const list = rows.map(r => ({ ...r, score: score(r) }))
     .sort((a, b) => b.score - a.score || a.nickname.localeCompare(b.nickname, 'ko'));
   list.forEach((r, i) => r.place = i && r.score === list[i - 1].score ? list[i - 1].place : i + 1);
   return list;
