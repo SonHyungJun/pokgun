@@ -5,6 +5,7 @@ import { start, stop, playing, setTrack } from './music.js?v=11';
 import { createVillage, portrait } from './village.js?v=11';
 import { globe, place } from './earth.js?v=11';
 import { createGame } from './game.js?v=11';
+import * as fx from './sound.js?v=11';
 import { SPOTS } from './map.js?v=11';
 
 const $ = id => document.getElementById(id);
@@ -200,7 +201,7 @@ const open = run(async (id, rode) => {
   if (id === 'plaza') { $('left').textContent = '불러오는 중입니다.'; $('people').replaceChildren(); drawPodium(); await drawPlaza(true); }
   if (id === 'me') drawSelf();
   if (id === 'earth') drawEarth();
-  if (id === 'game') { cover(); game.ready(); }
+  if (id === 'game') { fx.load(); cover(); game.ready(); }
   if (id === 'rank') { fillKeys(); await loadMine(); await drawRank(); }
   if (id === 'photo') { shot = 0; drawShot(); }
   if (id === 'admin') { drawMedia(); await drawAdmin(); }
@@ -226,8 +227,10 @@ const cover = r => {
   $('gscore').textContent = r ? `${r.points.toLocaleString('ko-KR')}점, ${Math.floor(r.seconds)}초 버팀. ${record ? '새 최고 기록입니다!' : `내 최고 기록 ${top.toLocaleString('ko-KR')}점`}` : top ? `내 최고 기록 ${top.toLocaleString('ko-KR')}점` : '';
   $('gstart').textContent = r ? '다시 하기' : '시작';
 };
-const game = createGame({ canvas: $('ride'), now: $('glead'), gapText: $('ggap'), time: $('gtime'), say: $('gsay'), warn: $('gwarn'), gas: $('ggas'), brake: $('gbrake'), look: () => lookOf(byMe()), onEnd: cover });
-$('gstart').onclick = () => { $('gcover').hidden = true; $('gstart').blur(); game.start(); };
+const game = createGame({ canvas: $('ride'), now: $('glead'), gapText: $('ggap'), time: $('gtime'), say: $('gsay'), warn: $('gwarn'), gas: $('ggas'), brake: $('gbrake'), look: () => lookOf(byMe()), sound: fx.play, hush: fx.hush, onEnd: cover });
+$('gstart').onclick = () => { $('gcover').hidden = true; $('gstart').blur(); fx.unlock(); game.start(); };
+const showFx = () => { $('gsound').textContent = fx.effects() ? '효과음 끄기' : '효과음 켜기'; $('gsound').setAttribute('aria-pressed', fx.effects()); };
+$('gsound').onclick = () => { fx.effects(!fx.effects()); fx.unlock(); showFx(); $('gsound').blur(); }; showFx();
 
 // ── 음악과 라이딩 사진 ──
 let media = [], shot = 0;

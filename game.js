@@ -34,7 +34,7 @@ const sign = (c, id) => {
   if (id === 'tunnel') { c.fillStyle = C.ink; c.beginPath(); c.arc(0, 10, 17, Math.PI, 0); c.lineTo(17, 25); c.lineTo(-17, 25); c.fill(); poly(c, C.gold, -2,10, 2,10, 7,25, -7,25); }
 };
 
-export const createGame = ({ canvas, now, gapText, time, say, warn, gas, brake, look, onEnd }) => {
+export const createGame = ({ canvas, now, gapText, time, say, warn, gas, brake, look, sound, hush, onEnd }) => {
   const g = canvas.getContext('2d'), calm = matchMedia('(prefers-reduced-motion:reduce)');
   let s = null, phase = 'off', left = 0, last = 0, raf = 0, road = 0, spin = 0, wide = 4, tilt = 0, dark = 0, wood = 0, seat = 40, aimX = 40, placed = false, ended = 0, held = { gas: new Set(), brake: new Set() };
   const hold = () => ({ gas: held.gas.size > 0, brake: held.brake.size > 0 });
@@ -91,11 +91,17 @@ export const createGame = ({ canvas, now, gapText, time, say, warn, gas, brake, 
     put(say, s.event ? s.event.acted ? s.event.say : `앞 라이더: ${s.event.talk}` : s.relax > 0 && s.t > 3 ? '이제 괜찮아. 다시 1~2m로 붙어도 돼' : soon || `앞 라이더 시속 ${s.goal}km`); say.classList.toggle('alert', !!s.event?.acted); say.classList.toggle('go', s.event?.id === 'light' && s.event.acted); say.classList.toggle('talk', !!s.event && !s.event.acted);
     const w = phase === 'play' ? warning(s) : ''; put(warn, w); warn.classList.toggle('near', s.gap < s.zone.min); gapText.classList.toggle('bad', !!w);
   };
+  // 말풍선이 뜰 때 벨, 상황이 벌어질 때 그 소리. 비와 내리막은 말과 함께 시작되므로 벨 바로 뒤에 낸다
+  const cue = (before, acted) => {
+    const e = s.event; if (s.over) { hush(); sound(s.over === 'crash' ? 'crash' : 'ya'); return; }
+    const early = e && (e.id === 'rain' || e.id === 'hill');
+    if (e && e !== before) { sound('bell'); if (early) sound(e.id, .55); } else if (e && e.acted && !acted && !early) sound(e.id);
+  };
   const loop = at => {
     if (phase === 'off') return; const dt = Math.min(.05, (at - last) / 1000 || 0); last = at;
     if (phase === 'count') { left -= dt; if (left <= 0) phase = 'play'; }
     else if (phase === 'play') {
-      step(s, dt, hold()); road += s.me / 3.6 * PX * dt * .8; const { gas: up, brake: down } = hold(); if (!calm.matches && !down) spin += (up ? 15 : 7) * dt; // 가속하면 페달이 빨리 돈다
+      const before = s.event, acted = before?.acted; step(s, dt, hold()); cue(before, acted); road += s.me / 3.6 * PX * dt * .8; const { gas: up, brake: down } = hold(); if (!calm.matches && !down) spin += (up ? 15 : 7) * dt; // 가속하면 페달이 빨리 돈다
       if (s.over) { phase = 'end'; ended = 0; letGo(); if (s.over === 'crash') navigator.vibrate?.(180); }
     } else if (phase === 'end') { ended += dt; if (ended > 1.1) { phase = 'done'; onEnd({ over: s.over, why: s.why, seconds: s.t, safe: s.safe, points: Math.round(s.points) }); } }
     const ease = Math.min(1, dt * 3); wide += (Math.max(4, s.zone.limit * .5 + 1.5, s.gap + .7) - wide) * ease; tilt += ((s.event?.id === 'hill' ? 5 : 0) - tilt) * ease; dark += ((s.event?.id === 'tunnel' && s.event.acted ? 1 : 0) - dark) * ease; seat += (aimX - seat) * Math.min(1, dt * 2); wood += ((s.event?.id === 'deer' ? 1 : 0) - wood) * ease;
@@ -113,12 +119,12 @@ export const createGame = ({ canvas, now, gapText, time, say, warn, gas, brake, 
   addEventListener('keydown', e => { if (KEY[e.code] && ['count', 'play', 'end'].includes(phase)) { e.preventDefault(); if (phase !== 'end') { held[KEY[e.code]].add(e.code); paintButtons(); } } });
   addEventListener('keyup', e => { if (KEY[e.code] && phase !== 'off') { if (phase !== 'done') e.preventDefault(); held[KEY[e.code]].delete(e.code); paintButtons(); } });
   addEventListener('blur', letGo);
-  document.addEventListener('visibilitychange', () => { if (document.hidden) letGo(); else if (phase === 'play') { phase = 'count'; left = 3; } }); // 다른 앱을 보고 오면 3초를 다시 센다
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { letGo(); hush(); } else if (phase === 'play') { phase = 'count'; left = 3; } }); // 다른 앱을 보고 오면 3초를 다시 센다
   new ResizeObserver(() => { if (s && canvas.clientWidth && phase !== 'off') draw(); }).observe(canvas);
   return {
     ready() { fresh(); phase = 'done'; draw(); words(); }, // 시작 버튼을 누르기 전의 멈춘 화면
     start() { fresh(); phase = 'count'; left = 3; run(); },
-    stop() { phase = 'off'; cancelAnimationFrame(raf); letGo(); },
+    stop() { phase = 'off'; cancelAnimationFrame(raf); letGo(); hush(); },
     get state() { return { ...s, phase }; },
   };
 };
