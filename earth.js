@@ -1,5 +1,5 @@
 // 지구종주: 땅 모양 점과 지구본 그리기. 땅 자료는 Natural Earth(공개 자료)를 위도 4도 간격 점으로 바꾼 것
-import { LAP, STOPS } from './core.js?v=14';
+import { LAP, STOPS } from './core.js?v=15';
 const LAND = ["1hc0","2iihg","4o1wc4","bqhqjun","8rgdr8cf","eey47hfjs","b66snbs890","9w507bhyv9k","8rn72tzhrhq8","7skmgqdm5agjk","3gmz5ejy1zraf4","1jdq4yju0tasx6o","cazv0zee2aktyio","2qfqponw5nrkpq0w","lvggwp7msmd2us5c","4uzn63jbyfvu4q3gg","jfyi1zil8x7m0ydc0","12vwzss3onw1dmdwjk","25rtzkgs9zgxkyxiww","4bjnytfoqiueeqob28","4bjnyxbu4jvcmsozy8","4bjnyxdr3sayaobg1s","25rtzgoy0kxjgx0sn4","12vwzqcfrygnqioqv4","jfyhuonze3k41dxq8","4uzmgo5dobnsvc48w","lvgb3jax1wu424lc","2qfje2op5xmxwfk0","caxxag9vmaw50w0","1jd8o21i1ykidhc","3gkslrjq4v7thc","7saskrlk1n66a","8rc6wi1ct24g","9ur9ipa4nwg","b33j9ynrb4"];
 const rad = Math.PI / 180, dots = [];
 LAND.forEach((code, row) => {
