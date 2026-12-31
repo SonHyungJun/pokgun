@@ -143,7 +143,7 @@ figcaption{padding-top:8px;text-align:center}
 #panel:has([data-panel=game]:not([hidden])){width:min(760px,calc(100% - 12px));max-height:calc(100dvh - 12px)}
 [data-panel=game]{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 #hud{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;text-align:center;font-size:13px}#hud b{display:block;font:24px/1.15 "Black Han Sans",sans-serif;color:var(--teal);font-variant-numeric:tabular-nums}#hud .bad{color:#b3261e}
-#panel #gsay{display:grid;place-items:center;min-height:50px;margin:6px 0;padding:4px 10px;border-radius:10px;background:#f1e2bd;font-weight:700;line-height:1.3;text-align:center;text-wrap:balance;word-break:keep-all}#panel #gsay.alert{background:#b3261e;color:#fff;font-size:17px}
+#panel #gsay{display:grid;place-items:center;min-height:50px;margin:6px 0;padding:4px 10px;border-radius:10px;background:#f1e2bd;font-weight:700;line-height:1.3;text-align:center;text-wrap:balance;word-break:keep-all}#panel #gsay.talk{background:#ffe89a}#panel #gsay.alert{background:#b3261e;color:#fff;font-size:17px}
 #stage{position:relative;border-radius:12px;overflow:hidden;background:var(--ink)}#ride{display:block;width:100%;height:clamp(190px,calc(100dvh - 400px),360px)}
 #panel #gwarn{position:absolute;top:8px;left:50%;translate:-50%;margin:0;padding:4px 14px;border-radius:16px;background:var(--gold);font:19px "Black Han Sans",sans-serif;white-space:nowrap}#gwarn.near{background:#b3261e!important;color:#fff}#gwarn:empty{display:none}
 #gcover{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:safe center;gap:6px;padding:10px 16px;overflow:auto;background:#1b2b38e0;color:var(--cream);text-align:center;text-wrap:balance;word-break:keep-all}
