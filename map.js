@@ -14,6 +14,8 @@ const RIVER = [[455,452],[395,500],[312,565],[262,650],[300,760],[240,880],[205,
 
 // 전광판 위쪽 언덕의 지구본
 export const EARTH = { id: 'earth', name: '지구종주', x: 985, y: 846, w: 150, h: 160, door: { x: 930, y: 880 } };
+// 지난주 챔피언이 서 있는 자리: 칭찬의 광장 양옆
+export const STAND = { yellow: { x: 508, y: 988 }, polka: { x: 660, y: 1010 }, pink: { x: 736, y: 962 } };
 export const SPOTS = [...BUILDINGS, BOARD, EARTH];
 
 // 꺾인 점들을 부드러운 곡선(Catmull-Rom)으로 잇는다

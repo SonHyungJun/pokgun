@@ -125,11 +125,12 @@ const drawStat = () => {
   $('lap').textContent = `우리는 지구를 ${laps(trip.total)}바퀴 돌고 있습니다`;
   village.setLook(lookOf(r)); village.setTrip(trip.total, `${laps(trip.total)}바퀴`);
 };
-const loadRiders = async () => { const id = me?.id, got = await Promise.all([api.riders(), api.journey()]); if (id !== me?.id) return; [riders, trip] = got; stale = false; drawStat(); };
+const winners = () => Object.keys(JERSEYS).map(j => [j, riders.filter(r => r.jerseys.includes(j))]).filter(([, l]) => l.length); // 지난주 챔피언. 동점이면 여러 명
+const loadRiders = async () => { const id = me?.id, got = await Promise.all([api.riders(), api.journey()]); if (id !== me?.id) return; [riders, trip] = got; stale = false; drawStat(); village.setChampions(winners().map(([jersey, l]) => ({ jersey, look: lookOf(l[0]), name: l[0].nickname + (l.length > 1 ? ` 외 ${l.length - 1}명` : '') }))); };
 const freshRiders = () => loadRiders().catch(() => {}); // 레벨을 못 불러와도 앱은 쓸 수 있다
 const drawPodium = () => {
   const value = { yellow: v => `${v.toLocaleString('ko-KR')}점`, polka: meters, pink: v => `하트 ${v}개` };
-  const cards = Object.keys(JERSEYS).map(j => [j, riders.filter(r => r.jerseys.includes(j))]).filter(([, l]) => l.length);
+  const cards = winners();
   $('podium').replaceChildren(...cards.map(([j, list]) => {
     const f = document.createElement('figure'), c = document.createElement('canvas'), t = document.createElement('figcaption'), n = document.createElement('b'), i = document.createElement('span');
     portrait(c, { ...lookOf(list[0]), jersey: j }, 'up', 92, 92); // 여러 개를 받았어도 시상대에서는 그 저지를 입는다
