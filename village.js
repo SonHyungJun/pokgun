@@ -160,9 +160,11 @@ const tag = (c, level) => { // 머리 위 이름표
   const t = `Lv.${level}`; c.font = '14px "Black Han Sans","Malgun Gothic",sans-serif'; const w = c.measureText(t).width + 14;
   box(c, '#1b2b38e6', -w / 2, -95, w, 20, 10); c.textAlign = 'center'; c.fillStyle = C.gold; c.fillText(t, 0, -80);
 };
-// 광장의 챔피언 한 명. 발밑의 저지 색 이름표에 아이디를 적는다
-const champion = (c, { jersey, name, look }) => {
-  c.save(); c.scale(1.2, 1.2); rider(c, 'down', false, .9, { ...look, jersey }); c.restore();
+// 광장의 챔피언 한 명. 왼쪽(광장)을 바라보는 옆모습. 발밑의 저지 색 이름표에 아이디를 적는다
+const champion = (c, { jersey, look }) => {
+  c.save(); c.scale(1.1, 1.1); rider(c, 'side', true, .9, { ...look, jersey }); c.restore();
+};
+const plate = (c, { jersey, name }) => {
   c.font = '15px "Black Han Sans","Malgun Gothic",sans-serif'; const w = c.measureText(name).width + 16;
   box(c, C.ink, -w / 2 - 2, 6, w + 4, 24, 12); box(c, SUIT[jersey][0], -w / 2, 8, w, 20, 10); c.textAlign = 'center'; c.fillStyle = C.ink; c.fillText(name, 0, 23);
 };
@@ -191,7 +193,7 @@ export const createVillage = (canvas, { onArrive, onMove }) => {
   };
   const paint = () => { // 움직이지 않는 풍경은 한 번만 그려 둔다
     const k = Math.min(zoom * dpr, 2880 / H); scene = document.createElement('canvas'); scene.width = Math.ceil(W * k); scene.height = Math.ceil(H * k);
-    const c = scene.getContext('2d'); c.scale(k, k); mountains(c); ground(c); water(c); c.lineCap = 'round'; for (const [col, w] of [['#b39c69', 34], ['#cdb988', 26]]) { c.strokeStyle = col; c.lineWidth = w; c.beginPath(); c.moveTo(800, 1185); c.quadraticCurveTo(890, 1215, BOARD.door.x + 20, BOARD.door.y); c.moveTo(790, 1105); c.quadraticCurveTo(815, 960, EARTH.door.x + 15, EARTH.door.y); c.stroke(); }
+    const c = scene.getContext('2d'); c.scale(k, k); mountains(c); ground(c); water(c); c.lineCap = 'round'; for (const [col, w] of [['#b39c69', 34], ['#cdb988', 26]]) { c.strokeStyle = col; c.lineWidth = w; c.beginPath(); c.moveTo(800, 1185); c.quadraticCurveTo(890, 1215, BOARD.door.x + 20, BOARD.door.y); c.moveTo(790, 1105); c.quadraticCurveTo(858, 985, EARTH.door.x + 15, EARTH.door.y); c.stroke(); }
     road(c, pts, admin);
     c.save(); c.translate(START.x - 5, START.y + 48); for (let i = 0; i < 10; i++) for (let j = 0; j < 2; j++) box(c, (i + j) % 2 ? C.ink : '#fdfdf8', -24 + i * 4.8, j * 5, 4.8, 5); c.restore();
     trees.forEach(t => tree(c, t));
@@ -214,6 +216,7 @@ export const createVillage = (canvas, { onArrive, onMove }) => {
     items.push({ y: me.y, f: () => { g.save(); g.translate(me.x, me.y); g.scale(1.2, 1.2); rider(g, face, flip, spin, look); if (look.level != null) tag(g, look.level); g.restore(); } });
     for (const o of trees) if (o.y > me.y && o.y - me.y < 100 && Math.abs(o.x - me.x) < 60) items.push({ y: o.y, f: () => tree(g, o) }); // 라이더 앞에 있는 나무
     items.sort((a, b) => a.y - b.y).forEach(i => i.f());
+    for (const p of champs) { const s = STAND[p.jersey]; g.save(); g.translate(s.x, s.y); plate(g, p); g.restore(); } // 아이디는 다른 그림에 가리지 않게 맨 위에
   };
   const turn = (dx, dy) => { if (Math.abs(dx) > Math.abs(dy) * .75) { face = 'side'; flip = dx < 0; } else { face = dy < 0 ? 'up' : 'down'; flip = false; } };
   const step = (dx, dy, free) => {
