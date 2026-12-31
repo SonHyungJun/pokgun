@@ -5,11 +5,16 @@ import { rider, poly, box, oval, line, tree, C } from './village.js?v=11';
 const TAU = Math.PI * 2, PX = 30, WHEEL = 25.5; // PX: 1m의 그림 크기, WHEEL: 라이더 중심에서 바퀴 끝까지
 const hills = (c, col, x, w, base, high) => { c.fillStyle = col; c.beginPath(); c.moveTo(-60, base); for (let i = -1; i < 9; i++) { const a = i * w - x % w; c.quadraticCurveTo(a + w / 4, base - high, a + w / 2, base - high * .45); c.quadraticCurveTo(a + w * .8, base - high * .9, a + w, base - high * .2); } c.lineTo(9 * w, base); c.fill(); };
 const bubble = (c, text, x, y, size) => { c.font = `${size}px "Black Han Sans","Malgun Gothic",sans-serif`; const w = c.measureText(text).width + size; box(c, C.ink, x - w / 2 - 2, y - size * 1.5 - 2, w + 4, size * 1.7 + 4, 10); box(c, '#fff', x - w / 2, y - size * 1.5, w, size * 1.7, 9); poly(c, '#fff', x + 2, y, x + 14, y, x + 10, y + 10); c.fillStyle = '#b3261e'; c.textAlign = 'center'; c.fillText(text, x, y - size * .3); };
-// 앞 라이더의 말. 화면 밖으로 나가지 않게 두 줄로 나누고 안쪽으로 민다
+// 앞 라이더의 말. 되도록 한 줄로 쓰고, 좁으면 두 줄로 나눠 화면 안쪽으로 민다
 const talk = (c, text, x, y, vw) => {
-  c.font = '13px "Black Han Sans","Malgun Gothic",sans-serif'; const words = text.split(' '), rows = ['']; for (const w of words) { if (c.measureText(`${rows.at(-1)} ${w}`).width > Math.min(150, vw - 40)) rows.push(w); else rows[rows.length - 1] = `${rows.at(-1)} ${w}`.trim(); }
-  const w = Math.max(...rows.map(r => c.measureText(r).width)) + 18, h = rows.length * 17 + 10, cx = Math.max(w / 2 + 6, Math.min(vw - w / 2 - 6, x));
-  box(c, C.ink, cx - w / 2 - 1.5, y - h - 1.5, w + 3, h + 3, 10); box(c, '#fff', cx - w / 2, y - h, w, h, 9); poly(c, '#fff', x - 5, y - 1, x + 7, y - 1, x + 4, y + 9); c.fillStyle = C.ink; c.textAlign = 'center'; rows.forEach((r, i) => c.fillText(r, cx, y - h + 18 + i * 17));
+  c.font = '13px "Black Han Sans","Malgun Gothic",sans-serif'; const words = text.split(' '), max = c.measureText(text).width < vw - 32 ? vw : 150, rows = ['']; for (const w of words) { if (c.measureText(`${rows.at(-1)} ${w}`).width > max) rows.push(w); else rows[rows.length - 1] = `${rows.at(-1)} ${w}`.trim(); }
+  const w = Math.max(...rows.map(r => c.measureText(r).width)) + 18, h = rows.length * 17 + 10, cx = Math.max(w / 2 + 6, Math.min(vw - w / 2 - 6, x)); y = Math.max(y, h + 4);
+  box(c, C.ink, cx - w / 2 - 1.5, y - h - 1.5, w + 3, h + 3, 10); box(c, '#fff', cx - w / 2, y - h, w, h, 9); poly(c, '#fff', x - 5, y - 1, x + 7, y - 1, x + 4, y + 7); c.fillStyle = C.ink; c.textAlign = 'center'; rows.forEach((r, i) => c.fillText(r, cx, y - h + 18 + i * 17));
+};
+// 앞 라이더 머리 위의 속도. 곧 바뀌거나 바뀌는 중이면 화살표로 방향을 보여 준다
+const speedTag = (c, v, turn, x, y) => {
+  c.font = '15px "Black Han Sans",sans-serif'; const t = `${Math.round(v)}km`, w = c.measureText(t).width + (turn ? 28 : 14), l = x - w / 2; box(c, C.ink, l, y - 19, w, 19, 9); c.fillStyle = C.gold; c.textAlign = 'left'; c.fillText(t, l + 7, y - 4);
+  if (turn) { const a = l + w - 12, m = y - 9.5; poly(c, turn < 0 ? '#ff8a73' : '#7df0a8', a - 5, m + turn * 4, a + 5, m + turn * 4, a, m - turn * 5); }
 };
 const deer = (c, a, jump) => { // 달리는 고라니
   c.save(); c.translate(0, -jump); c.lineCap = 'round'; const k = Math.sin(a) * 9;
@@ -24,22 +29,23 @@ const sign = (c, id) => {
   if (id === 'deer') { c.save(); c.translate(-3, 27); c.scale(.62, .62); deer(c, .9, 0); c.restore(); }
   if (id === 'rain') { for (const [x, y, r] of [[-9, 4, 8], [2, -2, 10], [12, 5, 7]]) oval(c, C.ink, x, y, r); for (const x of [-12, 0, 12]) line(c, '#1f5f73', 3, x + 2, 15, x - 1, 24); }
   if (id === 'hole') { line(c, C.ink, 4, -24, 16, -11, 16); line(c, C.ink, 4, 11, 16, 24, 16); c.beginPath(); c.arc(0, 14, 10, .2, Math.PI - .2); c.stroke(); }
-  if (id === 'light') { box(c, C.ink, -8, -12, 16, 38, 5); oval(c, '#ff4a35', 0, -5, 4.6); oval(c, '#8a7a2a', 0, 7, 4.6); oval(c, '#2c5a3c', 0, 19, 4.6); }
+  if (id === 'light') { box(c, C.ink, -8, -12, 16, 38, 5); oval(c, '#5b2620', 0, -5, 4.6); oval(c, '#8a7a2a', 0, 7, 4.6); oval(c, '#3fe07f', 0, 19, 4.6); }
   if (id === 'hill') { poly(c, C.ink, -22,2, 24,25, -22,25); line(c, C.ink, 3.4, -4, -5, 14, 5); poly(c, C.ink, 19,8, 10,8, 14,0); }
   if (id === 'tunnel') { c.fillStyle = C.ink; c.beginPath(); c.arc(0, 10, 17, Math.PI, 0); c.lineTo(17, 25); c.lineTo(-17, 25); c.fill(); poly(c, C.gold, -2,10, 2,10, 7,25, -7,25); }
 };
 
 export const createGame = ({ canvas, now, gapText, time, say, warn, gas, brake, look, onEnd }) => {
   const g = canvas.getContext('2d'), calm = matchMedia('(prefers-reduced-motion:reduce)');
-  let s = null, phase = 'off', left = 0, last = 0, raf = 0, road = 0, spin = 0, wide = 4, tilt = 0, dark = 0, wood = 0, ended = 0, held = { gas: new Set(), brake: new Set() };
+  let s = null, phase = 'off', left = 0, last = 0, raf = 0, road = 0, spin = 0, wide = 4, tilt = 0, dark = 0, wood = 0, seat = 40, aimX = 40, placed = false, ended = 0, held = { gas: new Set(), brake: new Set() };
   const hold = () => ({ gas: held.gas.size > 0, brake: held.brake.size > 0 });
   const paintButtons = () => { gas.classList.toggle('on', held.gas.size > 0); brake.classList.toggle('on', held.brake.size > 0); };
   const letGo = () => { held.gas.clear(); held.brake.clear(); paintButtons(); };
 
   const draw = () => {
     const w = canvas.clientWidth, h = canvas.clientHeight; if (!w || !h) return;
-    const k = Math.min(devicePixelRatio || 1, 2); if (canvas.width !== Math.round(w * k) || canvas.height !== Math.round(h * k)) { canvas.width = Math.round(w * k); canvas.height = Math.round(h * k); }
-    const z = Math.min(w / (128 + wide * PX), h / 150, 2.2), vw = w / z, vh = h / z, floor = Math.max(vh * .8, Math.min(vh - 34, 112)), e = s.event, meX = 40, leadX = meX + WHEEL * 2 + s.gap * PX, back = leadX - WHEEL; // back: 앞 라이더의 뒷바퀴 끝
+    const k = Math.min(devicePixelRatio || 1, 2); if (canvas.width !== Math.round(w * k) || canvas.height !== Math.round(h * k)) { canvas.width = Math.round(w * k); canvas.height = Math.round(h * k); placed = false; }
+    const z = Math.min(w / (128 + wide * PX), h / 150, 2.2), vw = w / z, vh = h / z, floor = Math.max(vh * .8, Math.min(vh - 34, 112)), e = s.event, meX = seat, leadX = meX + WHEEL * 2 + s.gap * PX, back = leadX - WHEEL; // back: 앞 라이더의 뒷바퀴 끝
+    aimX = Math.max(40, (vw - s.gap * PX) / 2 - WHEEL - 4); if (!placed) { seat = aimX; placed = true; return draw(); }
     const crash = s.over === 'crash', t = performance.now() / 1000, after = e ? e.t - e.warn : 0;
     g.setTransform(k * z, 0, 0, k * z, 0, 0); const rain = e?.id === 'rain';
     const sky = g.createLinearGradient(0, 0, 0, floor); sky.addColorStop(0, rain ? '#51646d' : '#2f7186'); sky.addColorStop(1, rain ? '#9fb0b1' : '#a9d0d0'); g.fillStyle = sky; g.fillRect(0, 0, vw, vh);
@@ -54,7 +60,7 @@ export const createGame = ({ canvas, now, gapText, time, say, warn, gas, brake, 
     const near = back - s.zone.min * PX, far = back - s.zone.max * PX;
     box(g, '#d8392b99', near, floor - 7, back - near, 17); box(g, '#3fd07acc', far, floor - 7, near - far, 17); g.fillStyle = '#fff'; g.fillRect(near - 1, floor - 7, 2, 17); g.fillRect(far - 1, floor - 7, 2, 17);
     if (e?.id === 'hole' && e.acted) { const x = leadX + 46 - after * 34; oval(g, '#4c5150', x, floor + 3, 21, 6); oval(g, '#23282a', x, floor + 2, 17, 4.4); }
-    if (e?.id === 'light') { g.save(); g.translate(leadX + (e.acted ? 50 - after * 12 : 50 + (e.warn - e.t) * 16), floor - 9); { const q = e.acted ? .8 : .8 - (e.warn - e.t) * .14; g.scale(q, q); } lamp(g, e.acted && after < e.hold - .8); g.restore(); }
+    if (e?.id === 'light') { g.save(); g.translate(leadX + (e.acted ? 50 - after * 12 : 50 + (e.warn - e.t) * 16), floor - 9); { const q = e.acted ? .8 : .8 - (e.warn - e.t) * .14; g.scale(q, q); } lamp(g, false); g.restore(); }
     if (e?.id === 'deer' && e.acted && after < 1.8) { g.save(); g.translate(leadX + 62 - after * 8, floor - 16 + after * 26); g.scale(-1, 1); deer(g, t * 17, Math.sin(Math.min(1, after / 1.2) * Math.PI) * 16); g.restore(); }
     // 앞 라이더
     const me = look(), signal = !s.over && (e ? (e.id === 'hole' || e.id === 'light') && e.t > .4 && after < 1 : s.change < 1 && s.next < s.goal);
@@ -69,11 +75,12 @@ export const createGame = ({ canvas, now, gapText, time, say, warn, gas, brake, 
       const text = `${s.gap.toFixed(1)}m`; g.font = '14px "Black Han Sans",sans-serif'; const tw = g.measureText(text).width + 12, cx = (a + back) / 2; box(g, C.ink, cx - tw / 2, y - 5, tw, 19, 9); g.fillStyle = ok ? '#7df0a8' : '#ffd257'; g.textAlign = 'center'; g.fillText(text, cx, y + 9.5);
     }
     if (crash) for (let i = 0; i < 5; i++) { const a = i * TAU / 5 + (calm.matches ? 0 : t * 2), x = (meX + leadX) / 2 + Math.cos(a) * 30, y = floor - 66 + Math.sin(a) * 9; poly(g, C.gold, x,y - 6, x + 2,y - 2, x + 6,y, x + 2,y + 2, x,y + 6, x - 2,y + 2, x - 6,y, x - 2,y - 2); }
-    if (s.over === 'lost') bubble(g, '야!!', Math.min(leadX, vw - 34), floor - 72, 24);
+    if (!crash) { const goal = !e && s.change < 1 ? s.next : s.goal; speedTag(g, s.lead, Math.abs(goal - s.lead) > 1 ? Math.sign(goal - s.lead) : 0, leadX + 4, floor - 60); }
+    if (s.over === 'lost') bubble(g, '야!!', Math.max(meX + 6, 40), floor - 66, 26);
     g.restore();
     if (rain) { g.strokeStyle = '#dcecf299'; g.lineWidth = 1.2; g.beginPath(); for (let i = 0; i < 70; i++) { const x = (i * 97.3 - t * 90) % (vw + 30), y = (i * 61.7 + t * 420) % (vh + 20), q = x < 0 ? x + vw + 30 : x; g.moveTo(q, y - 12); g.lineTo(q - 3, y); } g.stroke(); }
     if (dark > .01) { const r = g.createRadialGradient(meX + 40, floor - 24, 26, meX + 40, floor - 24, 150); r.addColorStop(0, `rgba(12,18,24,${dark * .1})`); r.addColorStop(1, `rgba(12,18,24,${dark * .84})`); g.fillStyle = r; g.fillRect(0, 0, vw, vh); }
-    if (e && !e.acted && !s.over) talk(g, e.talk, leadX, floor - 76, vw);
+    if (e && !e.acted && !s.over) talk(g, e.talk, leadX, floor - 87, vw);
     if (e?.acted && !s.over) { const q = calm.matches ? 1 : Math.min(1, after * 5), size = Math.min(1, (floor - 104) / 84); if (size > .35) { g.save(); g.translate(vw / 2, 26 / z + 46 * size + 12); g.scale(q * size, q * size); sign(g, e.id); g.restore(); } }
     if (phase === 'count') { g.fillStyle = '#1b2b3899'; g.fillRect(0, 0, vw, vh); g.fillStyle = C.gold; g.textAlign = 'center'; g.font = '80px "Black Han Sans",sans-serif'; g.fillText(Math.ceil(left), vw / 2, vh / 2 + 28); }
   };
@@ -81,7 +88,7 @@ export const createGame = ({ canvas, now, gapText, time, say, warn, gas, brake, 
   const words = () => {
     put(now, `${Math.round(s.lead)}km`); put(gapText, `${s.gap.toFixed(1)}m`); put(time, `${Math.floor(s.t)}초`);
     const soon = s.change < 1 ? s.next < s.goal ? '앞 라이더가 곧 느려집니다' : '앞 라이더가 곧 빨라집니다' : '';
-    put(say, s.event ? s.event.acted ? s.event.say : `앞 라이더: ${s.event.talk}` : s.relax > 0 && s.t > 3 ? '이제 괜찮아. 다시 1~2m로 붙어도 돼' : soon || `앞 라이더 시속 ${s.goal}km`); say.classList.toggle('alert', !!s.event?.acted); say.classList.toggle('talk', !!s.event && !s.event.acted);
+    put(say, s.event ? s.event.acted ? s.event.say : `앞 라이더: ${s.event.talk}` : s.relax > 0 && s.t > 3 ? '이제 괜찮아. 다시 1~2m로 붙어도 돼' : soon || `앞 라이더 시속 ${s.goal}km`); say.classList.toggle('alert', !!s.event?.acted); say.classList.toggle('go', s.event?.id === 'light' && s.event.acted); say.classList.toggle('talk', !!s.event && !s.event.acted);
     const w = phase === 'play' ? warning(s) : ''; put(warn, w); warn.classList.toggle('near', s.gap < s.zone.min); gapText.classList.toggle('bad', !!w);
   };
   const loop = at => {
@@ -91,18 +98,18 @@ export const createGame = ({ canvas, now, gapText, time, say, warn, gas, brake, 
       step(s, dt, hold()); road += s.me / 3.6 * PX * dt * .8; const { gas: up, brake: down } = hold(); if (!calm.matches && !down) spin += (up ? 15 : 7) * dt; // 가속하면 페달이 빨리 돈다
       if (s.over) { phase = 'end'; ended = 0; letGo(); if (s.over === 'crash') navigator.vibrate?.(180); }
     } else if (phase === 'end') { ended += dt; if (ended > 1.1) { phase = 'done'; onEnd({ over: s.over, why: s.why, seconds: s.t, safe: s.safe, points: Math.round(s.points) }); } }
-    const ease = Math.min(1, dt * 3); wide += (Math.max(4, s.zone.limit * .5 + 1.5, s.gap + .7) - wide) * ease; tilt += ((s.event?.id === 'hill' ? 5 : 0) - tilt) * ease; dark += ((s.event?.id === 'tunnel' && s.event.acted ? 1 : 0) - dark) * ease; wood += ((s.event?.id === 'deer' ? 1 : 0) - wood) * ease;
+    const ease = Math.min(1, dt * 3); wide += (Math.max(4, s.zone.limit * .5 + 1.5, s.gap + .7) - wide) * ease; tilt += ((s.event?.id === 'hill' ? 5 : 0) - tilt) * ease; dark += ((s.event?.id === 'tunnel' && s.event.acted ? 1 : 0) - dark) * ease; seat += (aimX - seat) * Math.min(1, dt * 2); wood += ((s.event?.id === 'deer' ? 1 : 0) - wood) * ease;
     draw(); words(); raf = phase === 'done' ? 0 : requestAnimationFrame(loop);
   };
   const run = () => { cancelAnimationFrame(raf); last = performance.now(); raf = requestAnimationFrame(loop); };
-  const fresh = () => { s = create(); road = spin = tilt = dark = wood = 0; wide = 4; letGo(); };
+  const fresh = () => { s = create(); road = spin = tilt = dark = wood = 0; wide = 4; placed = false; letGo(); };
 
   for (const [b, kind] of [[gas, 'gas'], [brake, 'brake']]) {
     b.addEventListener('pointerdown', e => { if (e.button) return; e.preventDefault(); b.setPointerCapture(e.pointerId); held[kind].add(e.pointerId); paintButtons(); });
     for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(type, e => { held[kind].delete(e.pointerId); paintButtons(); });
     b.addEventListener('contextmenu', e => e.preventDefault());
   }
-  const KEY = { Space: 'gas', ArrowRight: 'gas', ArrowUp: 'gas', ArrowLeft: 'brake', ArrowDown: 'brake' };
+  const KEY = { Space: 'gas', ArrowLeft: 'gas', ArrowUp: 'gas', ArrowRight: 'brake', ArrowDown: 'brake' };
   addEventListener('keydown', e => { if (KEY[e.code] && ['count', 'play', 'end'].includes(phase)) { e.preventDefault(); if (phase !== 'end') { held[KEY[e.code]].add(e.code); paintButtons(); } } });
   addEventListener('keyup', e => { if (KEY[e.code] && phase !== 'off') { if (phase !== 'done') e.preventDefault(); held[KEY[e.code]].delete(e.code); paintButtons(); } });
   addEventListener('blur', letGo);

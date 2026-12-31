@@ -150,3 +150,4 @@ figcaption{padding-top:8px;text-align:center}
 #gcover h3{margin:0;font-size:24px;color:var(--gold)}#panel #gcover p{margin:0;font-size:15px;line-height:1.4}#gcover p:empty{display:none}#gcover button{flex:none;min-width:150px;background:var(--gold);color:var(--ink);font-size:19px}
 #pedals{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}#pedals button{min-height:84px;border:0;border-radius:16px;font-size:25px;color:#fff;touch-action:none;box-shadow:0 5px 0 #0005}#gbrake{background:#b3261e}#ggas{background:#2c7a4b}#pedals .on{translate:0 4px;box-shadow:none;filter:brightness(1.25)}
 @media (max-height:520px){#ride{height:170px}#pedals button{min-height:56px}}
+#panel #gsay.go{background:#2c7a4b}

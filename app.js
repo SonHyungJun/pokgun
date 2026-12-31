@@ -221,7 +221,7 @@ const BEST = 'pokgun-ride-best';
 const best = v => { try { if (v != null) localStorage.setItem(BEST, v); return +localStorage.getItem(BEST) || 0; } catch { return 0; } };
 const cover = r => {
   const top = best(), record = r && r.points > top; if (record) best(r.points);
-  $('gcover').hidden = false; $('gtitle').textContent = !r ? '안전거리 유지 게임' : r.over === 'crash' ? '사고가 났어요' : '야!! 어디 갔어!';
+  $('gcover').hidden = false; $('gtitle').textContent = !r ? '안전거리 유지 게임' : r.over === 'crash' ? '사고가 났어요' : '야!! 천천히 가!';
   $('gtext').textContent = r ? r.why : '앞 라이더와 최소 1m를 지키며 따라가세요. 앞 라이더의 말을 잘 듣고, 위험해 보이면 미리 더 벌리세요. 도로의 초록색 안에 내 앞바퀴를 두면 됩니다.';
   $('gscore').textContent = r ? `${r.points.toLocaleString('ko-KR')}점, ${Math.floor(r.seconds)}초 버팀. ${record ? '새 최고 기록입니다!' : `내 최고 기록 ${top.toLocaleString('ko-KR')}점`}` : top ? `내 최고 기록 ${top.toLocaleString('ko-KR')}점` : '';
   $('gstart').textContent = r ? '다시 하기' : '시작';
