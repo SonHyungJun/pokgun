@@ -1,6 +1,6 @@
 import { connect, demo } from './backend.js';
 import { weekStart, addDays, thursday, rank, parseCapture, nicknameOk } from './core.js';
-import { toggle } from './music.js';
+import { toggle } from './music.js?v=3';
 
 const $ = id => document.getElementById(id);
 const km = v => `${(Math.round(v * 100) / 100).toLocaleString('ko-KR')}km`;
@@ -17,7 +17,8 @@ try { document.body.classList.toggle('in', !!localStorage.getItem('pokgun-in'));
 
 let api, me = null, records = [], image = null, job = 0, capturedWeek = '';
 
-$('music').onclick = () => { const on = toggle(); $('music').textContent = on ? '음악 끄기' : '음악 켜기'; $('music').setAttribute('aria-pressed', on); };
+const showMusic = on => { $('music').textContent = on ? '음악 끄기' : '음악 켜기'; $('music').setAttribute('aria-pressed', on); };
+$('music').onclick = () => showMusic(toggle(() => { showMusic(false); toast('음악을 불러오지 못했습니다. 잠시 뒤 다시 눌러 주세요.'); }));
 
 const tab = name => {
   for (const b of document.querySelectorAll('.tabs button')) b.setAttribute('aria-pressed', b.dataset.tab === name);
