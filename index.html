@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#1b2b38">
-<title>안장 위의 제왕 - 주간 랭킹</title>
+<title>마일리지의 제왕 - 주간 랭킹</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Gowun+Dodum&display=swap">
-<link rel="stylesheet" href="style.css?v=9">
+<link rel="stylesheet" href="style.css?v=11">
 </head>
 <body>
 
@@ -17,8 +17,8 @@
   <div id="content">
     <header>
       <div>
-        <h1>안장 위의 제왕</h1>
-        <p class="sub">그대가 안장 위의 제왕인가?</p>
+        <h1>마일리지의 제왕</h1>
+        <p class="sub">그대가 마일리지의 제왕인가?</p>
       </div>
       <button class="music" type="button" aria-pressed="true">음악 끄기</button>
     </header>
@@ -36,23 +36,21 @@
 <main id="village" hidden>
   <canvas id="map" aria-hidden="true"></canvas>
   <header>
-    <h1>안장 위의 제왕</h1>
+    <h1>마일리지의 제왕</h1>
     <b id="hello"></b>
     <button class="music" type="button" aria-pressed="true">음악 끄기</button>
     <button id="logout" type="button">로그아웃</button>
-    <nav aria-label="바로가기"><button type="button" data-open="cert">인증센터</button><button type="button" data-open="plaza">칭찬의 광장</button><button type="button" data-open="rank">랭킹 확인소</button><button type="button" data-open="admin" hidden>관리자 숙소</button><button type="button" data-open="photo">라이딩 사진</button><button type="button" data-open="earth">지구종주</button><button type="button" data-open="me">내 라이더 꾸미기</button></nav>
+    <nav aria-label="바로가기"><button type="button" data-open="cert">인증센터</button><button type="button" data-open="plaza">칭찬의 광장</button><button type="button" data-open="rank">랭킹 확인소</button><button type="button" data-open="admin" hidden>관리자 숙소</button><button type="button" data-open="photo">Weekly Photo</button><button type="button" data-open="game">미니게임</button><button type="button" data-open="earth">지구종주</button><button type="button" data-open="me">내 라이더 꾸미기</button></nav>
     <div id="stat" hidden><button id="level" type="button" data-open="me"><b></b><i><s></s></i><small></small></button><button id="lap" type="button" data-open="earth"></button></div>
     <p class="note demo" hidden>체험 모드: 기록은 이 기기에만 저장됩니다.</p>
   </header>
-  <button id="thumb" type="button" aria-label="라이딩 사진 크게 보기" hidden><img alt=""><span>라이딩 사진</span></button>
-  <p id="hint">건물을 누르면 자전거가 달려갑니다</p>
-  <div id="pad" aria-label="방향 버튼" role="group"><button type="button" data-dir="up" aria-label="위로">▲</button><button type="button" data-dir="left" aria-label="왼쪽으로">◀</button><button type="button" data-dir="right" aria-label="오른쪽으로">▶</button><button type="button" data-dir="down" aria-label="아래로">▼</button></div>
+  <p id="hint"><span class="finger">화면을 손가락으로 밀면 그 방향으로 달립니다. 건물을 눌러도 됩니다</span><span class="mouse">건물을 누르거나 방향키로 달려 보세요</span></p>
 </main>
 
 <p id="toast" role="status"></p>
 
 <dialog id="panel" aria-labelledby="ptitle">
-  <header><h2 id="ptitle"></h2><button id="leave" type="button" class="ghost">마을로</button></header>
+  <header><h2 id="ptitle"></h2><button id="gboard" type="button" hidden>월간랭킹</button><button id="leave" type="button" class="ghost">마을로</button></header>
 
   <section data-panel="cert">
     <div id="gate">
@@ -126,6 +124,36 @@
     <p class="small">모든 회원이 지금까지 인증한 거리를 그대로 더했습니다. 지구 한 바퀴는 적도 기준 40,075km이고, 서울에서 서쪽으로 돕니다. 도시까지의 거리는 한 바퀴를 경도로 나눈 값이라 실제 도로 거리와는 다릅니다.</p>
   </section>
 
+  <section data-panel="game">
+    <div id="monthly" hidden>
+      <h3 id="mtitle"></h3>
+      <p id="mnote" class="small"></p>
+      <p id="mstate" role="status"></p>
+      <ol id="mlist"></ol>
+      <button id="mback" type="button">게임으로</button>
+    </div>
+    <div id="gplay">
+    <div id="hud"><div>앞 라이더<b id="glead"></b></div><div>간격<b id="ggap"></b></div><div>버틴 시간<b id="gtime"></b></div></div>
+    <p id="gsay" role="status"></p>
+    <div id="stage">
+      <canvas id="ride" role="img" aria-label="앞 라이더를 뒤따라 달리는 내 라이더"></canvas>
+      <p id="gwarn"></p>
+      <div id="gcover">
+        <h3 id="gtitle"></h3>
+        <p id="gtext"></p>
+        <p id="gscore"></p>
+        <p id="gplace" role="status"></p>
+        <button id="gstart" type="button">시작</button>
+      </div>
+    </div>
+    <div id="pedals"><button id="ggas" type="button">가속</button><button id="gbrake" type="button">브레이크</button></div>
+    <p class="small finger">버튼을 누르고 있는 동안 움직입니다. 둘 다 떼면 천천히 느려집니다.</p>
+    <p class="small mouse">버튼을 누르고 있거나, 왼쪽 방향키(가속)와 오른쪽 방향키(브레이크)를 쓰세요. 둘 다 떼면 천천히 느려집니다.</p>
+    <p class="small">게임 속 거리는 이해를 돕기 위한 값입니다. 실제 도로에서는 최소 1m를 지키고, 빠르거나 위험할수록 더 벌려 주세요. 초록색 안에 있는 동안은 점수가 두 배로 오릅니다. 게임 점수는 월간랭킹에만 쓰이고, 레벨과 라이딩 랭킹에는 들어가지 않습니다.</p>
+    <button id="gsound" type="button" class="ghost"></button>
+    </div>
+  </section>
+
   <section data-panel="photo">
     <figure><img id="shot" alt=""><figcaption id="caption"></figcaption></figure>
     <div class="row" id="turn"><button id="prev" type="button" class="ghost">이전</button><span id="count"></span><button id="next" type="button" class="ghost">다음</button></div>
@@ -140,8 +168,8 @@
     <p class="small">새로 올리면 바로 그 곡이 모든 회원에게 나오고, 예전에 올린 곡은 지워집니다. MP3나 M4A, 15MB까지 올릴 수 있고 5MB 이하를 추천합니다. 직접 만들었거나 사용 허락을 받은 음악만 올려 주세요.</p>
     <ul id="songs" class="media"></ul>
     <label class="upload">새 음악으로 바꾸기<input id="songfile" type="file" accept=".mp3,.m4a,audio/mpeg,audio/mp4"></label>
-    <h3>라이딩 사진</h3>
-    <p class="small">새로 올리면 예전 사진은 모두 지워지고, 새 사진이 지도 오른쪽 전광판에 나옵니다. 여러 장을 보여주려면 한 번에 골라 주세요(10장까지). 사진 속 촬영 위치 정보는 자동으로 지웁니다. 얼굴이 나온 분께는 먼저 허락을 받아 주세요.</p>
+    <h3>Weekly Photo</h3>
+    <p class="small">새로 올리면 예전 사진은 모두 지워지고, 새 사진이 지도 오른쪽 아래 전광판에 나옵니다. 여러 장을 보여주려면 한 번에 골라 주세요(10장까지). 사진 속 촬영 위치 정보는 자동으로 지웁니다. 얼굴이 나온 분께는 먼저 허락을 받아 주세요.</p>
     <label>사진 설명 (선택) <input id="phototitle" maxlength="60" placeholder="예: 업힐왕, 북악스카이웨이"></label>
     <label class="upload">새 사진으로 바꾸기<input id="photofile" type="file" accept="image/*" multiple></label>
     <ul id="photos" class="media"></ul>
@@ -161,6 +189,6 @@
   <p id="cheerp"></p>
   <div class="row"><button id="cheergo" type="button">꾸미러 가기</button><button id="cheerok" type="button" class="ghost">확인</button></div>
 </dialog>
-<script type="module" src="app.js?v=9"></script>
+<script type="module" src="app.js?v=11"></script>
 </body>
 </html>

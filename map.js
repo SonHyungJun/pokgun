@@ -7,8 +7,8 @@ export const BUILDINGS = [
   { id: 'rank', no: 3, name: '랭킹 확인소', x: 640, y: 795, w: 144, h: 122, door: { x: 645, y: 828 } },
   { id: 'admin', no: 4, name: '관리자 숙소', x: 520, y: 582, w: 118, h: 88, door: { x: 545, y: 606 } },
 ];
-// 지도 오른쪽 빈터의 라이딩 사진 전광판
-export const BOARD = { id: 'photo', name: '라이딩 사진', x: 1015, y: 1150, w: 268, h: 232, door: { x: 1000, y: 1192 } };
+// 지도 오른쪽 아래의 'Weekly Photo' 전광판
+export const BOARD = { id: 'photo', name: 'Weekly Photo', x: 1015, y: 1372, w: 268, h: 232, door: { x: 1000, y: 1412 } };
 const ROAD = [[415,1450],[425,1370],[450,1300],[545,1260],[680,1242],[800,1185],[790,1105],[690,1062],[570,1046],[430,1015],[375,940],[430,865],[560,834],[710,820],[815,745],[780,665],[670,624],[545,606],[470,612]];
 const RIVER = [[455,452],[395,500],[312,565],[262,650],[300,760],[240,880],[205,1000],[250,1120],[190,1240],[150,1370],[165,1520]];
 
@@ -16,7 +16,9 @@ const RIVER = [[455,452],[395,500],[312,565],[262,650],[300,760],[240,880],[205,
 export const EARTH = { id: 'earth', name: '지구종주', x: 985, y: 846, w: 150, h: 160, door: { x: 930, y: 880 } };
 // 지난주 챔피언이 서 있는 자리: 칭찬의 광장 오른쪽
 export const STAND = { yellow: { x: 730, y: 914 }, polka: { x: 702, y: 1002 }, pink: { x: 761, y: 1028 } };
-export const SPOTS = [...BUILDINGS, BOARD, EARTH];
+// 지구본과 전광판 사이의 미니게임 가게
+export const GAME = { id: 'game', name: '미니게임', x: 1010, y: 1046, w: 132, h: 104, door: { x: 985, y: 1080 } };
+export const SPOTS = [...BUILDINGS, BOARD, EARTH, GAME];
 
 // 꺾인 점들을 부드러운 곡선(Catmull-Rom)으로 잇는다
 const smooth = (p, step = 14) => {
@@ -37,7 +39,7 @@ export const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 export const nearest = (line, p) => line.reduce((best, q, i) => dist(q, p) < dist(line[best], p) ? i : best, 0);
 // 일반 회원의 길은 3번 건물을 지나 전망대에서 끝난다
 export const roadFor = admin => admin ? fullRoad : fullRoad.slice(0, nearest(fullRoad, { x: 800, y: 760 }) + 1);
-export const buildingsFor = admin => [...BUILDINGS.filter(b => admin || b.id !== 'admin'), BOARD, EARTH];
+export const buildingsFor = admin => [...BUILDINGS.filter(b => admin || b.id !== 'admin'), BOARD, EARTH, GAME];
 
 export const walkable = (p, admin) => p.x > 30 && p.x < W - 30 && p.y > TOP && p.y < H - 30
   && !buildingsFor(admin).some(b => Math.abs(p.x - b.x) < b.w / 2 + 10 && p.y > b.y - b.h * .55 && p.y < b.y + 6)

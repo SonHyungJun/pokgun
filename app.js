@@ -1,10 +1,12 @@
-import { connect, demo } from './backend.js?v=9';
-import { kst, weekStart, addDays, thursday, rank, parseCapture, nicknameOk, HEART_START, HEART_LIMIT, ITEMS, JERSEYS, STOPS, LAP, laps, nextStop } from './core.js?v=9';
-import { recordsToExcel } from './excel.js?v=9';
-import { start, stop, playing, setTrack } from './music.js?v=9';
-import { createVillage, portrait } from './village.js?v=9';
-import { globe, place } from './earth.js?v=9';
-import { SPOTS } from './map.js?v=9';
+import { connect, demo } from './backend.js?v=11';
+import { kst, weekStart, addDays, thursday, rank, parseCapture, nicknameOk, HEART_START, HEART_LIMIT, ITEMS, JERSEYS, STOPS, LAP, laps, nextStop } from './core.js?v=11';
+import { recordsToExcel } from './excel.js?v=11';
+import { start, stop, playing, setTrack } from './music.js?v=11';
+import { createVillage, portrait } from './village.js?v=11';
+import { globe, place } from './earth.js?v=11';
+import { createGame } from './game.js?v=11';
+import * as fx from './sound.js?v=11';
+import { SPOTS } from './map.js?v=11';
 
 const $ = id => document.getElementById(id);
 const km = v => `${(Math.round(v * 100) / 100).toLocaleString('ko-KR')}km`;
@@ -194,17 +196,19 @@ const open = run(async (id, rode) => {
   $('ptitle').textContent = id === 'me' ? '내 라이더 꾸미기' : SPOTS.find(b => b.id === id).name;
   for (const s of document.querySelectorAll('[data-panel]')) s.hidden = s.dataset.panel !== id;
   if (id === 'cert') { drawMine(); gate(rode); }
+  $('gboard').hidden = id !== 'game';
   $('panel').showModal(); $('panel').scrollTop = 0;
   if (id === 'cert' && rode) $('gateyes').focus();
   if (id === 'plaza') { $('left').textContent = '불러오는 중입니다.'; $('people').replaceChildren(); drawPodium(); await drawPlaza(true); }
   if (id === 'me') drawSelf();
   if (id === 'earth') drawEarth();
+  if (id === 'game') { fx.load(); board(false); cover(); game.ready(); }
   if (id === 'rank') { fillKeys(); await loadMine(); await drawRank(); }
   if (id === 'photo') { shot = 0; drawShot(); }
   if (id === 'admin') { drawMedia(); await drawAdmin(); }
 });
 const shut = () => $('panel').close();
-$('panel').onclose = () => { close(); toast($('toast').textContent); if (me) { village.start(); (stale ? freshRiders() : Promise.resolve()).then(cheer); } };
+$('panel').onclose = () => { game.stop(); close(); toast($('toast').textContent); if (me) { village.start(); (stale ? freshRiders() : Promise.resolve()).then(cheer); } };
 $('leave').onclick = $('gateno').onclick = shut;
 $('gateyes').onclick = () => gate(false);
 for (const b of document.querySelectorAll('[data-open]')) b.onclick = () => open(b.dataset.open);
@@ -213,14 +217,48 @@ const KEYS = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 
 addEventListener('keydown', e => { if (KEYS[e.key] && !$('village').hidden && !$('panel').open && !e.target.closest('input,select')) { e.preventDefault(); village.press(KEYS[e.key], true); } });
 addEventListener('keyup', e => { if (KEYS[e.key]) village.press(KEYS[e.key], false); });
 addEventListener('blur', () => Object.values(KEYS).forEach(d => village.press(d, false)));
-for (const b of document.querySelectorAll('[data-dir]')) {
-  b.onpointerdown = e => { b.setPointerCapture(e.pointerId); village.press(b.dataset.dir, true); };
-  b.onpointerup = b.onpointercancel = b.onlostpointercapture = () => village.press(b.dataset.dir, false);
-  b.oncontextmenu = e => e.preventDefault();
-}
+
+// ── 안전거리 유지 게임. 최고 기록은 이 기기에만 저장한다 ──
+const BEST = 'pokgun-ride-best';
+const best = v => { try { if (v != null) localStorage.setItem(BEST, v); return +localStorage.getItem(BEST) || 0; } catch { return 0; } };
+const cover = r => {
+  const top = best(), record = r && r.points > top; if (record) best(r.points);
+  $('gcover').hidden = false; $('gtitle').textContent = !r ? '안전거리 유지 게임' : r.over === 'crash' ? '사고가 났어요' : '야!! 천천히 가!';
+  $('gtext').textContent = r ? r.why : '앞 라이더와 최소 1m를 지키며 따라가세요. 앞 라이더의 말을 잘 듣고, 위험해 보이면 미리 더 벌리세요. 도로의 초록색 안에 내 앞바퀴를 두면 됩니다.';
+  $('gscore').textContent = r ? `${r.points.toLocaleString('ko-KR')}점, ${Math.floor(r.seconds)}초 버팀. ${record ? '새 최고 기록입니다!' : `내 최고 기록 ${top.toLocaleString('ko-KR')}점`}` : top ? `내 최고 기록 ${top.toLocaleString('ko-KR')}점` : '';
+  $('gstart').textContent = r ? '다시 하기' : '시작'; $('gplace').textContent = '';
+};
+// 월간랭킹: 이번 달 최고 점수만 겨룬다. 매월 1일 0시(한국 시간)에 새로 시작
+const board = on => { $('monthly').hidden = !on; $('gplay').hidden = on; $('gboard').textContent = on ? '게임으로' : '월간랭킹'; };
+const ended = async r => {
+  cover(r); const who = me?.id, text = $('gscore').textContent;
+  try { await api.saveGame(r.points, r.seconds); const mine = (await api.gameRanking()).find(g => g.mine); if (who === me?.id && text === $('gscore').textContent && mine) $('gplace').textContent = `월간랭킹 ${mine.place}위`; }
+  catch { if (text === $('gscore').textContent) $('gplace').textContent = '월간랭킹에 올리지 못했습니다.'; } // 랭킹에 못 올려도 게임은 할 수 있다
+};
+const drawMonthly = async () => {
+  const month = +kst().toISOString().slice(5, 7); board(true); $('panel').scrollTop = 0;
+  $('mtitle').textContent = `${month}월 월간랭킹`; $('mnote').textContent = `이번 달에 낸 가장 높은 점수로 겨룹니다. ${month % 12 + 1}월 1일이 되면 모두 0점에서 새로 시작합니다.`; $('mstate').textContent = '불러오는 중입니다.'; $('mlist').replaceChildren();
+  let list; try { list = await api.gameRanking(); } catch { $('mstate').textContent = '월간랭킹을 불러오지 못했습니다. 잠시 뒤 다시 열어 주세요.'; return; }
+  $('mstate').textContent = list.length ? '' : '아직 이번 달 점수가 없습니다. 첫 번째 주인공이 되어 보세요!';
+  $('mlist').replaceChildren(...list.map(g => {
+    const li = document.createElement('li'), n = document.createElement('b'), face = document.createElement('canvas'), who = document.createElement('span'), p = document.createElement('strong');
+    n.textContent = g.place; if (g.place < 4) n.className = `top${g.place}`; n.setAttribute('aria-label', `${g.place}위`); portrait(face, lookOf(byName(g.nickname)), 'side', 44, 44); who.textContent = g.mine ? `${g.nickname} (나)` : g.nickname; p.textContent = `${g.points.toLocaleString('ko-KR')}점`;
+    if (g.mine) li.className = 'me'; li.append(n, face, who, p); return li;
+  }));
+};
+$('gboard').onclick = run(async () => {
+  if (!$('monthly').hidden) return board(false);
+  if ($('gcover').hidden) { game.stop(); cover(); game.ready(); } // 달리는 중에 누르면 그 판은 그만둔다
+  await drawMonthly();
+});
+$('mback').onclick = () => { board(false); $('gboard').focus(); };
+const game = createGame({ canvas: $('ride'), now: $('glead'), gapText: $('ggap'), time: $('gtime'), say: $('gsay'), warn: $('gwarn'), gas: $('ggas'), brake: $('gbrake'), look: () => lookOf(byMe()), sound: fx.play, hush: fx.hush, onEnd: ended });
+$('gstart').onclick = () => { $('gcover').hidden = true; $('gstart').blur(); fx.unlock(); game.start(); };
+const showFx = () => { $('gsound').textContent = fx.effects() ? '효과음 끄기' : '효과음 켜기'; $('gsound').setAttribute('aria-pressed', fx.effects()); };
+$('gsound').onclick = () => { fx.effects(!fx.effects()); fx.unlock(); showFx(); $('gsound').blur(); }; showFx();
 
 // ── 음악과 라이딩 사진 ──
-let media = [], shot = 0, turn;
+let media = [], shot = 0;
 const photos = () => media.filter(m => m.kind === 'photo');
 const picture = url => new Promise(done => { const im = new Image(); im.onload = () => done(im); im.onerror = () => done(null); im.src = url; });
 const useMedia = async () => {
@@ -229,9 +267,6 @@ const useMedia = async () => {
   const loaded = (await Promise.all(list.map(p => picture(p.url)))).filter(Boolean);
   if (mine !== media) return;
   village.setPhotos(loaded);
-  let i = 0; const img = $('thumb').querySelector('img'), step = () => { img.src = loaded[i++ % loaded.length].src; };
-  clearInterval(turn); $('thumb').hidden = !loaded.length;
-  if (loaded.length) { step(); if (loaded.length > 1 && !matchMedia('(prefers-reduced-motion:reduce)').matches) turn = setInterval(step, 5000); }
 };
 const settle = () => { settled = true; autoMusic(); };
 const loadMedia = async () => { media = await api.media(); await useMedia(); };
@@ -242,7 +277,7 @@ const drawShot = () => {
   if (p) { $('shot').src = p.url; $('shot').alt = p.title || '회원이 찍은 라이딩 사진'; $('count').textContent = `${shot + 1} / ${list.length}`; }
 };
 const flip = n => { shot = (shot + n + photos().length) % photos().length; drawShot(); };
-$('prev').onclick = () => flip(-1); $('next').onclick = () => flip(1); $('thumb').onclick = () => open('photo');
+$('prev').onclick = () => flip(-1); $('next').onclick = () => flip(1);
 const drawMedia = () => {
   const button = (text, cls, act) => { const b = document.createElement('button'); b.type = 'button'; b.className = cls; b.textContent = text; b.onclick = run(async () => { b.disabled = true; try { await act(); } finally { b.disabled = false; } }); return b; };
   const item = (name, ...rest) => { const li = document.createElement('li'), s = document.createElement('span'); s.textContent = name; li.append(...rest.filter(x => x.tagName === 'IMG'), s, ...rest.filter(x => x.tagName !== 'IMG')); return li; };
@@ -390,7 +425,7 @@ $('excel').onclick = run(async () => {
     const [list, hearts] = await Promise.all([api.adminAll(), api.adminHearts()]);
     if (!list.length) { toast('아직 내려받을 기록이 없습니다.'); return; }
     const a = document.createElement('a'), url = URL.createObjectURL(recordsToExcel(list, hearts));
-    a.href = url; a.download = `안장위의제왕_기록_${kst().toISOString().slice(0, 10)}.xlsx`;
+    a.href = url; a.download = `마일리지의제왕_기록_${kst().toISOString().slice(0, 10)}.xlsx`;
     a.click(); setTimeout(() => URL.revokeObjectURL(url), 60000);
     toast(`기록 ${list.length}개를 엑셀로 내려받았습니다.`);
   } finally { $('excel').disabled = false; }
