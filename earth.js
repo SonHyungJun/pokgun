@@ -1,5 +1,5 @@
 // 지구종주: 땅 모양 점과 지구본 그리기. 땅 자료는 Natural Earth(공개 자료)를 위도 4도 간격 점으로 바꾼 것
-import { LAP, STOPS } from './core.js?v=13';
+import { LAP, STOPS } from './core.js?v=14';
 const LAND = ["1hc0","2iihg","4o1wc4","bqhqjun","8rgdr8cf","eey47hfjs","b66snbs890","9w507bhyv9k","8rn72tzhrhq8","7skmgqdm5agjk","3gmz5ejy1zraf4","1jdq4yju0tasx6o","cazv0zee2aktyio","2qfqponw5nrkpq0w","lvggwp7msmd2us5c","4uzn63jbyfvu4q3gg","jfyi1zil8x7m0ydc0","12vwzss3onw1dmdwjk","25rtzkgs9zgxkyxiww","4bjnytfoqiueeqob28","4bjnyxbu4jvcmsozy8","4bjnyxdr3sayaobg1s","25rtzgoy0kxjgx0sn4","12vwzqcfrygnqioqv4","jfyhuonze3k41dxq8","4uzmgo5dobnsvc48w","lvgb3jax1wu424lc","2qfje2op5xmxwfk0","caxxag9vmaw50w0","1jd8o21i1ykidhc","3gkslrjq4v7thc","7saskrlk1n66a","8rc6wi1ct24g","9ur9ipa4nwg","b33j9ynrb4"];
 const rad = Math.PI / 180, dots = [];
 LAND.forEach((code, row) => {
@@ -17,7 +17,7 @@ export const place = km => {
 export const globe = (c, x, y, r, at, small) => {
   const s0 = Math.sin(at.lat * .6 * rad), c0 = Math.cos(at.lat * .6 * rad);
   const spot = (lon, lat) => { const l = (lon - at.lon) * rad, p = lat * rad, cp = Math.cos(p); return { x: x + r * cp * Math.sin(l), y: y - r * (c0 * Math.sin(p) - s0 * cp * Math.cos(l)), z: s0 * Math.sin(p) + c0 * cp * Math.cos(l) }; };
-  const g = c.createRadialGradient(x - r * .35, y - r * .4, r * .1, x, y, r); g.addColorStop(0, '#5fb0c6'); g.addColorStop(1, '#1f5f73');
+  const g = c.createRadialGradient(x + r * .35, y - r * .4, r * .1, x, y, r); g.addColorStop(0, '#5fb0c6'); g.addColorStop(1, '#1f5f73');
   c.fillStyle = g; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill();
   c.fillStyle = '#f3dfa6'; for (const [lon, lat] of dots) { const p = spot(lon, lat); if (p.z > .06) { c.beginPath(); c.arc(p.x, p.y, r * .031 * (.45 + .55 * p.z), 0, 7); c.fill(); } }
   if (small) return;
