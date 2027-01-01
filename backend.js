@@ -1,5 +1,5 @@
 import { SUPABASE_URL, SUPABASE_KEY, EMAIL_DOMAIN } from './config.js';
-import { kst, weekStart, range, thursday, emailFor, addDays, certPoint, levelOf, lookFor, PLAIN, HEART_START, HEART_LIMIT } from './core.js?v=18';
+import { kst, weekStart, range, thursday, emailFor, addDays, certPoint, levelOf, lookFor, PLAIN, HEART_START, HEART_LIMIT } from './core.js?v=19';
 
 export const demo = !SUPABASE_URL || !SUPABASE_KEY;
 
@@ -100,10 +100,11 @@ async function supabaseBackend() {
   const ok = ({ data, error }) => { if (error) throw new Error(error.message); return data; };
   const uid = async () => (await db.auth.getSession()).data.session?.user.id;
   const row = r => ({ userId: r.user_id, week: r.week_start, km: Number(r.distance_km), m: r.elevation_m, uploadedAt: r.uploaded_at, image: r.image_path, byAdmin: r.by_admin, unsure: r.check_week, nickname: r.profiles?.nickname });
+  // records와 profiles는 likes를 거쳐서도 이어져 있어, 어느 관계로 묶을지 꼭 적어야 한다
   const allRecords = async () => { // 서버가 한 번에 최대 1000개만 주므로 나눠서 받는다
     const out = [];
     for (;;) {
-      const page = ok(await db.from('records').select('*,profiles(nickname)').order('week_start').order('user_id').range(out.length, out.length + 999));
+      const page = ok(await db.from('records').select('*,profiles!records_user_id_fkey(nickname)').order('week_start').order('user_id').range(out.length, out.length + 999));
       if (!page.length) return out;
       out.push(...page.map(row));
     }
@@ -169,7 +170,7 @@ async function supabaseBackend() {
         out.push(...page.map(r => ({ userId: r.user_id, nickname: r.nickname, week: r.week_start, given: Number(r.given), received: Number(r.received) })));
       }
     },
-    async adminRecords(week) { return ok(await db.from('records').select('*,profiles(nickname)').eq('week_start', week)).map(row); },
+    async adminRecords(week) { return ok(await db.from('records').select('*,profiles!records_user_id_fkey(nickname)').eq('week_start', week)).map(row); },
     async adminMembers() { // 한 번에 최대 1000명씩
       const out = [];
       for (;;) {
