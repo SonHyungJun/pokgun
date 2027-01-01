@@ -1,16 +1,16 @@
 // 마을을 살아 있게 하는 움직임: 구름, 새, 물결, 흔들리는 나무, 바퀴 먼지, 날리는 잎
 // 떠다니는 입자는 물결 22, 별빛 7, 잎 9, 먼지 14, 새 7로 모두 합쳐 60개를 넘지 않는다
-import { W, H, river } from './map.js?v=20';
-import { cloud, tree, dab, PUFF, PUFF2 } from './scenery.js?v=20';
+import { W, ZONE, H, river } from './map.js?v=21';
+import { cloud, tree, dab, PUFF, PUFF2 } from './scenery.js?v=21';
 
 const TAU = Math.PI * 2, SKYLINE = 470; // 이보다 아래를 볼 때는 하늘을 그리지 않는다
-const CLOUDS = [[395, 175, .5, PUFF2, 16], [22, 345, .85, PUFF2, 8], [1160, 335, .9, PUFF2, 8], [215, 285, 1.25, PUFF, 12], [965, 262, 1.45, PUFF, 12]]; // x, y, 크기, 모양, 1초에 흐르는 거리
+const CLOUDS = [[395, 175, .5, PUFF2, 16], [22, 345, .85, PUFF2, 8], [1160, 335, .9, PUFF2, 8], [215, 285, 1.25, PUFF, 12], [965, 262, 1.45, PUFF, 12]].flatMap(([x, ...c]) => [[x, ...c], [x + ZONE, ...c]]); // x, y, 크기, 모양, 1초에 흐르는 거리
 const pics = new Map();
 const cloudPic = i => { let p = pics.get(i); if (!p) { const [, , s, puffs] = CLOUDS[i]; p = document.createElement('canvas'); p.width = 300 * s * 2; p.height = 110 * s * 2; const c = p.getContext('2d'); c.scale(2, 2); cloud(c, 150 * s, 100 * s, s, puffs); pics.set(i, p); } return p; };
 export const wings = (c, x, y, s, a) => { const h = Math.sin(a) * 5 * s; c.moveTo(x - 9 * s, y - h); c.quadraticCurveTo(x - 4 * s, y - 3 * s - h * .5, x, y); c.quadraticCurveTo(x + 4 * s, y - 3 * s - h * .5, x + 9 * s, y - h); };
 
 export const drawSky = (g, sky, t, cam, vw) => {
-  if (cam.y > SKYLINE) return; g.drawImage(sky, 0, 0, W, 540);
+  if (cam.y > SKYLINE) return; if (cam.x < ZONE) g.drawImage(sky, 0, 0, ZONE, 540); if (cam.x + vw > ZONE) { g.save(); g.translate(ZONE * 2, 0); g.scale(-1, 1); g.drawImage(sky, 0, 0, ZONE, 540); g.restore(); } // 동쪽 하늘은 뒤집어 이음매를 맞춘다
   CLOUDS.forEach(([x, y, s, , v], i) => { const w = 150 * s, X = (x + t * v + w) % (W + w * 2) - w; if (X + w > cam.x && X - w < cam.x + vw) g.drawImage(cloudPic(i), X - w, y - 100 * s, w * 2, 110 * s); });
 };
 // 바람에 흔들려도 앞뒤가 어색하지 않은 나무: 바로 앞에 다른 나무가 없는 것만 고른다
@@ -19,6 +19,7 @@ export const windy = trees => new Set(trees.filter(t => !trees.some(o => o !== t
 const CALM = .6; // 바람의 빠르기: 나무, 바람 줄기, 날리는 잎에 함께 쓴다
 const gust = (x, t) => Math.max(0, Math.sin(t * .9 - x * .0045)) ** 2;
 export const sway = (g, o, time, fine) => { const t = time * CALM, s = -gust(o.x, t) * .13 + Math.sin(t * 2.6 + o.x * .05 + o.y) * .035; g.save(); g.translate(o.x, o.y); g.transform(1, 0, s, 1, 0, 0); tree(g, { ...o, x: 0, y: 0, fine }); g.restore(); };
+const SHADOWS = [[100, 640, 470], [720, 930, 560], [330, 1270, 500]].flatMap(([x, y, w]) => [[x, y, w], [x + ZONE, y, w]]);
 let gloom = null; // 땅 위를 지나는 구름 그림자
 const shadePic = () => { if (gloom) return gloom; gloom = document.createElement('canvas'); gloom.width = 256; gloom.height = 128; const c = gloom.getContext('2d'); for (const [x, y, r] of [[80, 70, 58], [128, 56, 56], [180, 72, 54]]) { const q = c.createRadialGradient(x, y, r * .35, x, y, r); q.addColorStop(0, 'rgba(10,46,58,.5)'); q.addColorStop(1, 'rgba(10,46,58,0)'); c.fillStyle = q; c.fillRect(0, 0, 256, 128); } return gloom; };
 const star = (c, x, y, r) => { const q = r * .16; c.moveTo(x, y - r); c.lineTo(x + q, y - q); c.lineTo(x + r, y); c.lineTo(x + q, y + q); c.lineTo(x, y + r); c.lineTo(x - q, y + q); c.lineTo(x - r, y); c.lineTo(x - q, y - q); c.closePath(); };
@@ -38,7 +39,7 @@ export const createLife = () => {
       g.fillStyle = '#fff'; for (let i = 0; i < 7; i++) { const n = t * .7 + i / 7, k = Math.floor(n), v = Math.sin((n - k) * Math.PI), p = flow(14 + (i * 23 + k * 37) % (river.length - 17), Math.sin(k * 5 + i)); if (!seen(p)) continue; g.globalAlpha = v; g.beginPath(); star(g, p.x, p.y, 5 + 11 * v * p.w); g.fill(); }
       g.globalAlpha = 1;
     },
-    clouds(g, t, cam, vw, vh) { g.globalAlpha = .62; for (const [x, y, w] of [[100, 640, 470], [720, 930, 560], [330, 1270, 500]]) { const X = (x + t * 38) % (W + w) - w; if (X < cam.x + vw && X + w > cam.x) g.drawImage(shadePic(), X, y - w * .2, w, w * .4); } g.globalAlpha = 1; },
+    clouds(g, t, cam, vw, vh) { g.globalAlpha = .62; for (const [x, y, w] of SHADOWS) { const X = (x + t * 38) % (W + w) - w; if (X < cam.x + vw && X + w > cam.x) g.drawImage(shadePic(), X, y - w * .2, w, w * .4); } g.globalAlpha = 1; },
     ground(g) { for (const p of dust) { const u = p.t / .9, r = 4 + u * 11; for (const [col, a, k] of [['#a58d5e', .45, 1.12], ['#f4e6bf', .85, 1]]) { g.globalAlpha = (1 - u) * a; g.fillStyle = col; g.beginPath(); g.ellipse(p.x + p.d * u * 4, p.y - u * 15, r * k, r * .78 * k, 0, 0, TAU); g.fill(); } } g.globalAlpha = 1; },
     air(g, t, cam, vw, vh) { // 화면을 가로지르는 새 떼, 바람 줄기, 날리는 잎
       const n = t / 63, trip = Math.floor(n), u = (n - trip) * 63 / 33, /* 33초 동안 천천히 지나가고 30초 쉰다 */ X = cam.x - 90 + u * (vw + 180), Y = cam.y + vh * [.34, .6, .2][trip % 3] - u * vh * .1 + Math.sin(t) * 8;
