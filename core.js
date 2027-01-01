@@ -24,18 +24,21 @@ export const rank = rows => {
   return list;
 };
 
-// ── 레벨과 꾸미기. 데이터베이스(supabase/level.sql)와 같은 규칙 ──
+// ── 레벨과 꾸미기. 데이터베이스(supabase/jersey.sql)와 같은 규칙 ──
+// 노란색 계열은 꾸미기에 넣지 않는다. 노란 저지는 지난주 점수 1등만 입는다
 export const levelOf = points => Math.floor(Math.round(points * 10) / 1000);
-const COLORS = [['black', 0, '검정'], ['red', 10, '빨강'], ['orange', 20, '주황'], ['yellow', 30, '노랑'], ['mint', 40, '민트'], ['white', 50, '흰색'], ['gold', 60, '황금']];
+const COLORS = [['red', 0, '빨강'], ['orange', 10, '주황'], ['green', 20, '초록'], ['blue', 30, '파랑'], ['navy', 40, '남색'], ['purple', 50, '보라'], ['white', 60, '흰색']]; // 저지, 자전거, 헬멧이 함께 쓴다. 노랑을 뺀 무지개 순서 다음에 흰색
 export const ITEMS = {
+  shirt: COLORS.map(([v, need, name]) => [v, need, `${name} 저지`]), // 내가 고른 저지. 챔피언 저지(jersey)와 이름을 나눈다
   bike: COLORS.map(([v, need, name]) => [v, need, `${name} 자전거`]),
   helmet: COLORS.map(([v, need, name]) => [v, need, `${name} 헬멧`]),
   flag: [[false, 0, '깃발 없음'], [true, 20, '펄럭이는 깃발']],
   wheel: [[false, 0, '기본 바퀴'], [true, 30, '무지개 바퀴']],
   cape: [[false, 0, '망토 없음'], [true, 100, '전설의 망토']],
 };
-export const PLAIN = { bike: 'black', helmet: 'black', flag: false, wheel: false, cape: false };
+export const PLAIN = { shirt: 'red', bike: 'red', helmet: 'red', flag: false, wheel: false, cape: false };
 export const lookFor = (look, level) => Object.fromEntries(Object.entries(ITEMS).map(([k, list]) => [k, (list.find(i => i[0] === look?.[k] && i[1] <= level) || list[0])[0]])); // 아직 못 쓰는 꾸미기는 벗긴다
+// 챔피언 저지. 고를 수 없고, 고른 저지보다 먼저 보인다
 export const JERSEYS = { yellow: '노란 저지', polka: '물방울 저지', pink: '분홍 저지' };
 
 // ── 지구종주. 적도 한 바퀴 거리를 경도 360도로 나누어 도시까지의 거리를 정한다 ──

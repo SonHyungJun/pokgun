@@ -1,5 +1,5 @@
 import { SUPABASE_URL, SUPABASE_KEY, EMAIL_DOMAIN } from './config.js';
-import { kst, weekStart, range, thursday, emailFor, addDays, certPoint, levelOf, lookFor, PLAIN, HEART_START, HEART_LIMIT } from './core.js?v=19';
+import { kst, weekStart, range, thursday, emailFor, addDays, certPoint, levelOf, lookFor, PLAIN, HEART_START, HEART_LIMIT } from './core.js?v=20';
 
 export const demo = !SUPABASE_URL || !SUPABASE_KEY;
 
@@ -136,9 +136,9 @@ async function supabaseBackend() {
       return ok(await db.rpc('rankings', { p_from: from, p_to: to })).map(r => ({ nickname: r.nickname, count: Number(r.uploads), km: Number(r.km), m: Number(r.elevation), cert: Number(r.cert), hearts: Number(r.hearts) }));
     },
     async riders() {
-      return ok(await db.rpc('riders')).map(r => ({ userId: r.user_id, nickname: r.nickname, points: Number(r.points), level: r.level, look: { bike: r.bike, helmet: r.helmet, flag: r.flag, wheel: r.wheel, cape: r.cape }, jerseys: r.jerseys, last: { yellow: Number(r.last_points), polka: Number(r.last_elevation), pink: Number(r.last_hearts) } }));
+      return ok(await db.rpc('riders')).map(r => ({ userId: r.user_id, nickname: r.nickname, points: Number(r.points), level: r.level, look: { shirt: r.shirt ?? PLAIN.shirt, bike: r.bike, helmet: r.helmet, flag: r.flag, wheel: r.wheel, cape: r.cape }, jerseys: r.jerseys, last: { yellow: Number(r.last_points), polka: Number(r.last_elevation), pink: Number(r.last_hearts) } }));
     },
-    async setLook(l) { ok(await db.rpc('set_look', { p_bike: l.bike, p_helmet: l.helmet, p_flag: l.flag, p_wheel: l.wheel, p_cape: l.cape })); },
+    async setLook(l) { ok(await db.rpc('set_look', { p_shirt: l.shirt, p_bike: l.bike, p_helmet: l.helmet, p_flag: l.flag, p_wheel: l.wheel, p_cape: l.cape })); },
     async journey() { const [r] = ok(await db.rpc('journey')); return { total: Number(r.total_km), week: Number(r.week_km), mine: Number(r.my_km) }; },
     async saveGame(points, seconds) { ok(await db.rpc('save_game', { p_points: points, p_seconds: Math.round(seconds * 100) / 100 })); },
     async gameRanking() { return ok(await db.rpc('game_ranking')).map(r => ({ place: Number(r.place), nickname: r.nickname, points: r.points, mine: r.mine })); },

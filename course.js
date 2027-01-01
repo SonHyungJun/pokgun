@@ -1,7 +1,7 @@
 // 안전거리 유지 게임의 배경. 겹마다 이어 붙일 수 있는 긴 그림을 한 번만 그려 두고, 가까울수록 빠르게 흘려보낸다
 // 모든 그림의 y는 도로 가운데 선(0)이 기준이고 위쪽이 음수다
-import { rnd, mix, poly, oval, dab, cloud, peak, mist, tuft, stone, tree, PUFF, PUFF2 } from './scenery.js?v=19';
-import { wings } from './life.js?v=19';
+import { rnd, mix, poly, oval, dab, cloud, peak, mist, tuft, stone, tree, PUFF, PUFF2 } from './scenery.js?v=20';
+import { wings } from './life.js?v=20';
 
 const TAU = Math.PI * 2, SHADE = '#0f3a3f', INK = '#1b2b38', CREAM = '#f8e3b8';
 const box = (c, fill, x, y, w, h, r = 0) => { c.fillStyle = fill; c.beginPath(); c.roundRect(x, y, w, h, r); c.fill(); };

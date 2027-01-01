@@ -131,7 +131,7 @@ figcaption{padding-top:8px;text-align:center}
 #podium b,#podium span{display:block;overflow-wrap:anywhere}#podium span{font-size:14px}#podium canvas{display:block;margin:auto}
 #self{display:flex;justify-content:center;gap:12px;padding:12px;border-radius:12px;background:#a9c37e}
 #self+p{margin-top:10px;font-weight:700}
-#closet .row{justify-content:flex-start}#closet h3{width:100%;margin:8px 0 0}#closet button{flex:none;font-size:15px}
+#closet .row{justify-content:flex-start}#closet h3{width:100%;margin:8px 0 0}#shirthelp{width:100%;margin:2px 0 0}#closet button{flex:none;font-size:15px}
 #closet button[aria-pressed=true]{background:var(--gold)}
 #lapbig{font:24px/1.3 "Black Han Sans",sans-serif;text-align:center;word-break:keep-all}
 #globe{display:block;width:min(340px,100%);margin:0 auto 12px}

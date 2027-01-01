@@ -1,12 +1,12 @@
-import { connect, demo } from './backend.js?v=19';
-import { kst, weekStart, addDays, thursday, rank, parseCapture, readable, doubts, nicknameOk, HEART_START, HEART_LIMIT, ITEMS, JERSEYS, STOPS, LAP, laps, nextStop } from './core.js?v=19';
-import { recordsToExcel } from './excel.js?v=19';
-import { start, stop, playing, setTrack } from './music.js?v=19';
-import { createVillage, portrait } from './village.js?v=19';
-import { globe, place } from './earth.js?v=19';
-import { createGame } from './game.js?v=19';
-import * as fx from './sound.js?v=19';
-import { SPOTS } from './map.js?v=19';
+import { connect, demo } from './backend.js?v=20';
+import { kst, weekStart, addDays, thursday, rank, parseCapture, readable, doubts, nicknameOk, HEART_START, HEART_LIMIT, ITEMS, JERSEYS, STOPS, LAP, laps, nextStop } from './core.js?v=20';
+import { recordsToExcel } from './excel.js?v=20';
+import { start, stop, playing, setTrack } from './music.js?v=20';
+import { createVillage, portrait } from './village.js?v=20';
+import { globe, place } from './earth.js?v=20';
+import { createGame } from './game.js?v=20';
+import * as fx from './sound.js?v=20';
+import { SPOTS } from './map.js?v=20';
 
 const $ = id => document.getElementById(id);
 const km = v => `${(Math.round(v * 100) / 100).toLocaleString('ko-KR')}km`;
@@ -196,7 +196,7 @@ const drawSelf = () => {
   $('selftext').textContent = `레벨 ${r.level}, 지금까지 모은 점수 ${r.points.toLocaleString('ko-KR')}점` + (r.jerseys.length ? `. 이번 주 ${r.jerseys.map(j => JERSEYS[j]).join(', ')}의 주인공입니다!` : '');
   const all = Object.values(ITEMS).flat(), goal = Math.min(...all.map(i => i[1]).filter(n => n > r.level)); // 다음에 열리는 레벨
   $('nextitem').textContent = goal < Infinity ? `레벨 ${goal}이 되면 ${all.filter(i => i[1] === goal).map(i => i[2]).join(', ')} 꾸미기가 열립니다. 앞으로 ${(Math.round((goal * 100 - r.points) * 10) / 10).toLocaleString('ko-KR')}점 남았습니다.` : '모든 꾸미기를 열었습니다. 대단합니다!';
-  const names = { bike: '자전거', helmet: '헬멧', flag: '깃발', wheel: '바퀴', cape: '망토' };
+  const names = { shirt: '저지', bike: '자전거', helmet: '헬멧', flag: '깃발', wheel: '바퀴', cape: '망토' };
   $('closet').replaceChildren(...Object.entries(ITEMS).map(([k, list]) => {
     const f = document.createElement('div'), h = document.createElement('h3'); h.textContent = names[k]; f.className = 'row'; f.setAttribute('role', 'group'); f.setAttribute('aria-label', names[k]);
     f.append(h, ...list.map(([v, need, name]) => {
@@ -204,7 +204,12 @@ const drawSelf = () => {
       b.textContent = name; if (need) { const s = document.createElement('small'); s.textContent = locked ? `레벨 ${need}에 열림` : `레벨 ${need}`; b.append(s); } b.setAttribute('aria-pressed', r.look[k] === v);
       b.onclick = run(async () => { for (const x of $('closet').querySelectorAll('button')) x.disabled = true; try { await api.setLook({ ...r.look, [k]: v }); r.look = { ...r.look, [k]: v }; } finally { drawStat(); drawSelf(); } $('closet').querySelector(`[data-item="${k}-${v}"]`).focus(); });
       return b;
-    })); return f;
+    }));
+    if (k === 'shirt') { // 챔피언 저지가 고른 저지보다 먼저 보인다
+      const p = document.createElement('p'); p.className = 'small'; p.id = 'shirthelp';
+      p.textContent = (r.jerseys.length ? `이번 주는 ${JERSEYS[r.jerseys[0]]}를 입습니다. 고른 색은 챔피언 저지를 벗으면 보입니다. ` : '') + '노란 저지는 지난주 점수 1등, 물방울 저지는 획득고도 1등, 분홍 저지는 받은 하트 1등만 입습니다.'; f.append(p);
+    }
+    return f;
   }));
 };
 const drawEarth = () => {
