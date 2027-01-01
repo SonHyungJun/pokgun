@@ -1,5 +1,5 @@
 import { SUPABASE_URL, SUPABASE_KEY, EMAIL_DOMAIN } from './config.js';
-import { kst, weekStart, range, thursday, emailFor, addDays, certPoint, levelOf, lookFor, PLAIN, HEART_START, HEART_LIMIT } from './core.js?v=17';
+import { kst, weekStart, range, thursday, emailFor, addDays, certPoint, levelOf, lookFor, PLAIN, HEART_START, HEART_LIMIT } from './core.js?v=18';
 
 export const demo = !SUPABASE_URL || !SUPABASE_KEY;
 
@@ -7,6 +7,8 @@ export const demo = !SUPABASE_URL || !SUPABASE_KEY;
 function demoBackend() {
   const load = () => JSON.parse(localStorage.getItem('pokgun-demo') || '{"users":[],"records":[],"me":null}');
   const save = d => localStorage.setItem('pokgun-demo', JSON.stringify(d));
+  const captures = new Map(), keyOf = (id, week) => `${id}/${week}`; // 체험 모드의 캡처는 새로고침하면 사라짐
+  const log = (d, action, who, week, old, next, reason) => { const name = id => d.users.find(u => u.id === id)?.nickname, pick = r => r && { km: r.km, m: r.m }; (d.log ||= []).unshift({ at: new Date().toISOString(), admin: name(d.me), action, nickname: name(who), week, old: pick(old), next: pick(next), reason }); };
   const shelf = [...(globalThis.demoMedia || [])];
   const likes = d => (d.likes || []).filter(l => d.records.some(r => r.userId === l.to && r.week === l.week)); // 기록이 지워지면 하트도 사라짐
   const find = (d, n) => d.users.find(u => u.nickname.toLowerCase() === n.toLowerCase());
@@ -25,11 +27,12 @@ function demoBackend() {
     },
     async signOut() { const d = load(); d.me = null; save(d); },
     async myRecords() { const d = load(); return d.records.filter(r => r.userId === d.me).sort((a, b) => b.week.localeCompare(a.week)); },
-    async saveRecord({ km, m }) {
+    async saveRecord({ km, m, image, unsure }) {
       const d = load(), week = weekStart();
+      if (d.records.some(r => r.userId === d.me && r.week === week && r.byAdmin)) throw new Error('관리자가 확인한 기록이라 바꿀 수 없습니다');
       d.records = d.records.filter(r => !(r.userId === d.me && r.week === week));
-      d.records.push({ userId: d.me, week, km, m, uploadedAt: new Date().toISOString() });
-      save(d);
+      d.records.push({ userId: d.me, week, km, m, unsure, uploadedAt: new Date().toISOString() });
+      save(d); captures.set(keyOf(d.me, week), URL.createObjectURL(image));
     },
     async ranking(kind, key) {
       const d = load(), [from, to] = range(kind, key), out = new Map(), inside = w => thursday(w) >= from && thursday(w) < to;
@@ -75,12 +78,18 @@ function demoBackend() {
       }
       return [...out.values()];
     },
-    async adminRecords(week) { const d = load(); return d.records.filter(r => r.week === week).map(r => ({ ...r, nickname: d.users.find(u => u.id === r.userId).nickname })); },
-    async adminDelete(userId, week) { const d = load(); d.records = d.records.filter(r => !(r.userId === userId && r.week === week)); save(d); },
+    async adminRecords(week) { const d = load(); return d.records.filter(r => r.week === week).map(r => ({ ...r, image: captures.has(keyOf(r.userId, week)) ? keyOf(r.userId, week) : null, nickname: d.users.find(u => u.id === r.userId).nickname })); },
+    async adminMembers() { return load().users.map(u => ({ userId: u.id, nickname: u.nickname })); },
+    async adminSave(userId, week, { km, m }, reason) {
+      const d = load(), old = d.records.find(r => r.userId === userId && r.week === week), next = { userId, week, uploadedAt: new Date().toISOString(), ...old, km, m, byAdmin: true, unsure: false };
+      d.records = [...d.records.filter(r => r !== old), next]; log(d, old ? 'edit' : 'add', userId, week, old, next, reason); save(d);
+    },
+    async adminDelete(userId, week, reason) { const d = load(), old = d.records.find(r => r.userId === userId && r.week === week); d.records = d.records.filter(r => r !== old); log(d, 'delete', userId, week, old, null, reason); save(d); captures.delete(keyOf(userId, week)); },
+    async adminLog() { return (load().log || []).slice(0, 50); },
     async adminAll() { const d = load(); return d.records.map(r => ({ ...r, nickname: d.users.find(u => u.id === r.userId).nickname })); },
-    async adminClear() { const d = load(), n = d.records.length; d.records = []; d.likes = []; save(d); return n; },
+    async adminClear() { const d = load(), n = d.records.length; d.records = []; d.likes = []; log(d, 'clear', null, null, null, null, `${n}개 삭제`); save(d); return n; },
     async adminReset(nickname, password) { const d = load(), u = find(d, nickname); if (!u) throw new Error('없는 아이디입니다.'); u.password = password; save(d); },
-    async captureUrl() { return null; },
+    async captureUrl(key) { return captures.get(key); },
   };
 }
 
@@ -90,7 +99,7 @@ async function supabaseBackend() {
   const db = createClient(SUPABASE_URL, SUPABASE_KEY);
   const ok = ({ data, error }) => { if (error) throw new Error(error.message); return data; };
   const uid = async () => (await db.auth.getSession()).data.session?.user.id;
-  const row = r => ({ userId: r.user_id, week: r.week_start, km: Number(r.distance_km), m: r.elevation_m, uploadedAt: r.uploaded_at, image: r.image_path, nickname: r.profiles?.nickname });
+  const row = r => ({ userId: r.user_id, week: r.week_start, km: Number(r.distance_km), m: r.elevation_m, uploadedAt: r.uploaded_at, image: r.image_path, byAdmin: r.by_admin, unsure: r.check_week, nickname: r.profiles?.nickname });
   const allRecords = async () => { // 서버가 한 번에 최대 1000개만 주므로 나눠서 받는다
     const out = [];
     for (;;) {
@@ -116,10 +125,10 @@ async function supabaseBackend() {
     },
     async signOut() { try { localStorage.removeItem('pokgun-links'); } catch { /* 저장이 막힌 브라우저 */ } await db.auth.signOut(); },
     async myRecords() { return ok(await db.from('records').select('*').eq('user_id', await uid()).order('week_start', { ascending: false })).map(row); },
-    async saveRecord({ km, m, image }) {
-      const id = await uid(), week = weekStart(), path = `${id}/${week}.jpg`;
-      if (image) ok(await db.storage.from('captures').upload(path, image, { upsert: true, contentType: 'image/jpeg' }));
-      ok(await db.from('records').upsert({ user_id: id, week_start: week, distance_km: km, elevation_m: m, image_path: image ? path : null }, { onConflict: 'user_id,week_start' }));
+    async saveRecord({ km, m, image, unsure }) { // 올릴 때마다 새 파일. 연결되지 않은 옛 캡처는 매일 새벽 작업이 지운다
+      const path = `${await uid()}/${weekStart()}-${crypto.randomUUID()}.jpg`;
+      ok(await db.storage.from('captures').upload(path, image, { contentType: 'image/jpeg' }));
+      ok(await db.rpc('register_record', { p_km: km, p_m: m, p_image: path, p_check: unsure }));
     },
     async ranking(kind, key) {
       const [from, to] = range(kind, key);
@@ -161,17 +170,28 @@ async function supabaseBackend() {
       }
     },
     async adminRecords(week) { return ok(await db.from('records').select('*,profiles(nickname)').eq('week_start', week)).map(row); },
-    async adminDelete(userId, week) {
-      await db.storage.from('captures').remove([`${userId}/${week}.jpg`]);
-      ok(await db.from('records').delete().eq('user_id', userId).eq('week_start', week));
+    async adminMembers() { // 한 번에 최대 1000명씩
+      const out = [];
+      for (;;) {
+        const page = ok(await db.from('profiles').select('id,nickname').order('id').range(out.length, out.length + 999));
+        if (!page.length) return out;
+        out.push(...page.map(p => ({ userId: p.id, nickname: p.nickname })));
+      }
+    },
+    async adminSave(userId, week, { km, m }, reason) { ok(await db.rpc('admin_save_record', { p_user: userId, p_week: week, p_km: km, p_m: m, p_reason: reason })); },
+    async adminDelete(userId, week, reason, image) {
+      ok(await db.rpc('admin_delete_record', { p_user: userId, p_week: week, p_reason: reason }));
+      if (image) await db.storage.from('captures').remove([image]); // 실패해도 매일 새벽 작업이 지운다
+    },
+    async adminLog() {
+      const pair = (km, m) => km === null ? null : { km: Number(km), m };
+      return ok(await db.from('record_log').select('*').order('id', { ascending: false }).limit(50)).map(l => ({ at: l.at, admin: l.admin, action: l.action, nickname: l.nickname, week: l.week_start, old: pair(l.old_km, l.old_m), next: pair(l.new_km, l.new_m), reason: l.reason }));
     },
     adminAll: allRecords,
     async adminClear() { // 캡처를 먼저 지워야 중간에 실패해도 다시 눌러 마저 지울 수 있다
       const paths = (await allRecords()).map(r => r.image).filter(Boolean);
       for (let i = 0; i < paths.length; i += 100) ok(await db.storage.from('captures').remove(paths.slice(i, i + 100)));
-      const { count, error } = await db.from('records').delete({ count: 'exact' }).gte('week_start', '1900-01-01');
-      if (error) throw new Error(error.message);
-      return count;
+      return ok(await db.rpc('admin_clear_records'));
     },
     async adminReset(nickname, password) { ok(await db.rpc('admin_reset_password', { p_nickname: nickname, p_password: password })); },
     async captureUrl(path) { return ok(await db.storage.from('captures').createSignedUrl(path, 60)).signedUrl; },

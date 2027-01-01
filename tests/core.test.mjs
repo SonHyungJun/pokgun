@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { weekStart, range, score, certPoint, rank, parseCapture, thursday, levelOf, lookFor, ITEMS, laps, nextStop, STOPS, LAP } from '../core.js';
+import { weekStart, range, score, certPoint, rank, parseCapture, readable, doubts, thursday, levelOf, lookFor, ITEMS, laps, nextStop, STOPS, LAP } from '../core.js';
 
 test('한국 시간 월요일 0시에 주가 바뀜', () => {
   assert.equal(weekStart(new Date('2027-01-03T14:59:59Z')), '2026-12-28'); // 일 23:59
@@ -44,4 +44,11 @@ test('지구종주 바퀴 수와 다음 도시', () => {
   assert.deepEqual([0, 400, 16831.5, LAP - .1, LAP, LAP * 2.5].map(laps), ['0.000', '0.009', '0.42', '0.99', '1.00', '2.50']);
   assert.deepEqual(STOPS.map(s => s.at), STOPS.map(s => s.at).toSorted((a, b) => a - b));
   assert.equal(nextStop(0).name, '베이징'); assert.equal(nextStop(LAP - 1).name, '서울'); assert.equal(nextStop(LAP).name, '베이징');
+});
+
+test('등록할 수 있는 값과 관리자가 확인할 기록', () => {
+  assert.deepEqual([{ km: 51.77, m: 565 }, { km: 0, m: 0 }, { km: null, m: 5 }, { km: 5, m: null }, { km: 5177, m: 5 }].map(readable), [true, true, false, false, false]);
+  assert.deepEqual(doubts({ km: 500, m: 10000 }), []); assert.deepEqual(doubts(undefined), []);
+  assert.equal(doubts({ km: 501, m: 10001, unsure: true }).length, 3);
+  assert.deepEqual(doubts({ km: 900, m: 1, byAdmin: true }), []);
 });

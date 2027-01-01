@@ -1,12 +1,12 @@
-import { connect, demo } from './backend.js?v=17';
-import { kst, weekStart, addDays, thursday, rank, parseCapture, nicknameOk, HEART_START, HEART_LIMIT, ITEMS, JERSEYS, STOPS, LAP, laps, nextStop } from './core.js?v=17';
-import { recordsToExcel } from './excel.js?v=17';
-import { start, stop, playing, setTrack } from './music.js?v=17';
-import { createVillage, portrait } from './village.js?v=17';
-import { globe, place } from './earth.js?v=17';
-import { createGame } from './game.js?v=17';
-import * as fx from './sound.js?v=17';
-import { SPOTS } from './map.js?v=17';
+import { connect, demo } from './backend.js?v=18';
+import { kst, weekStart, addDays, thursday, rank, parseCapture, readable, doubts, nicknameOk, HEART_START, HEART_LIMIT, ITEMS, JERSEYS, STOPS, LAP, laps, nextStop } from './core.js?v=18';
+import { recordsToExcel } from './excel.js?v=18';
+import { start, stop, playing, setTrack } from './music.js?v=18';
+import { createVillage, portrait } from './village.js?v=18';
+import { globe, place } from './earth.js?v=18';
+import { createGame } from './game.js?v=18';
+import * as fx from './sound.js?v=18';
+import { SPOTS } from './map.js?v=18';
 
 const $ = id => document.getElementById(id);
 const km = v => `${(Math.round(v * 100) / 100).toLocaleString('ko-KR')}km`;
@@ -67,24 +67,73 @@ const drawRank = async () => {
   if (!list.length) $('ranks').append(empty(7, '아직 인증한 제왕이 없습니다.'));
 };
 
-const drawAdmin = async () => {
-  const week = $('aweek').value;
-  const list = await api.adminRecords(week);
-  if (week !== $('aweek').value) return;
-  $('alist').replaceChildren(...list.map(r => {
-    const li = document.createElement('li');
-    li.append(`${r.nickname}: ${km(r.km)}, ${meters(r.m)} `);
-    if (r.image) {
-      const view = document.createElement('button'); view.type = 'button'; view.className = 'ghost'; view.textContent = '캡처';
-      view.onclick = run(async () => { const url = await api.captureUrl(r.image); const a = document.createElement('a'); a.href = url; a.target = '_blank'; a.rel = 'noopener'; a.textContent = '열기'; view.replaceWith(a); });
-      li.append(view, ' ');
-    }
-    const del = document.createElement('button'); del.type = 'button'; del.textContent = '삭제';
-    del.onclick = run(async () => { if (!confirm(`${r.nickname}의 ${span(week)} 기록을 삭제할까요?`)) return; await api.adminDelete(r.userId, week); await loadMine(); await freshRiders(); await drawAdmin(); });
-    li.append(del); return li;
-  }));
-  if (!list.length) $('alist').textContent = '이 주의 기록이 없습니다.';
+// ── 관리자 숙소: 주간 기록 관리 ──
+let people = [], editing = null; // editing: 입력하거나 고치는 중인 회원과 주
+const num = r => `${km(r.km)}, ${meters(r.m)}`;
+const button = (text, cls, act) => { const b = document.createElement('button'); b.type = 'button'; b.className = cls; b.textContent = text; b.onclick = act; return b; };
+const stow = () => { editing = null; $('aform').hidden = true; $('aform').reset(); $('alist').after($('aform')); };
+const edit = (p, li) => {
+  const f = $('aform'), r = p.record; f.reset(); editing = { ...p, week: $('aweek').value };
+  f.km.value = r ? r.km : ''; f.m.value = r ? r.m : ''; $('adel').hidden = !r; f.hidden = false; li.append(f); f.km.focus();
 };
+const drawPeople = () => {
+  stow(); const word = $('afind').value.trim().toLowerCase(), list = people.filter(p => p.nickname.toLowerCase().includes(word));
+  $('alist').replaceChildren(...list.map(p => {
+    const li = document.createElement('li'), who = document.createElement('div'), name = document.createElement('b'), info = document.createElement('span'), r = p.record, line = document.createElement('div');
+    line.className = 'line'; name.textContent = p.nickname; info.textContent = r ? num(r) : '기록 없음'; who.append(name, info);
+    if (r) { const s = document.createElement('small'); s.textContent = p.doubts.length ? `확인 필요: ${p.doubts.join(', ')}` : r.byAdmin ? '관리자 입력' : '자동 인식'; s.className = p.doubts.length ? 'doubt' : r.byAdmin ? 'admin' : ''; who.append(s); }
+    line.append(who);
+    if (r?.image) {
+      const view = button('캡처', 'ghost', run(async () => {
+        const old = li.querySelector('.cap'); if (old) { old.remove(); view.setAttribute('aria-expanded', false); return; }
+        view.disabled = true;
+        try { const im = document.createElement('img'); im.className = 'cap'; im.alt = `${p.nickname}의 캡처`; im.src = await api.captureUrl(r.image); line.after(im); view.setAttribute('aria-expanded', true); } finally { view.disabled = false; }
+      })); view.setAttribute('aria-expanded', false); line.append(view);
+    }
+    line.append(button(r ? '수정' : '입력', '', () => edit(p, li))); li.append(line); return li;
+  }));
+  if (!list.length) $('alist').textContent = '그런 아이디가 없습니다.';
+};
+const drawAdmin = async () => {
+  const week = $('aweek').value, [all, list] = await Promise.all([api.adminMembers(), api.adminRecords(week)]);
+  if (week !== $('aweek').value) return;
+  const got = new Map(list.map(r => [r.userId, r])), order = p => p.doubts.length ? 0 : p.record ? 1 : 2;
+  people = all.map(p => ({ ...p, record: got.get(p.userId), doubts: doubts(got.get(p.userId)) })).sort((a, b) => order(a) - order(b) || a.nickname.localeCompare(b.nickname, 'ko'));
+  const n = people.filter(p => p.doubts.length).length;
+  $('acount').textContent = `회원 ${people.length}명 중 ${list.length}명 기록 있음${n ? `, 확인 필요 ${n}명` : ''}`;
+  drawPeople(); if ($('alog').open) await drawLog();
+};
+const ACTS = { add: '입력', edit: '수정', delete: '삭제', clear: '초기화' };
+const drawLog = async () => {
+  const list = await api.adminLog();
+  $('logs').replaceChildren(...list.map(l => {
+    const li = document.createElement('li'), t = document.createElement('small'), b = document.createElement('b'), i = document.createElement('span');
+    t.textContent = `${new Date(l.at).toLocaleString('ko-KR', { timeZone: 'Asia/Seoul', month: 'numeric', day: 'numeric', hour: 'numeric', minute: '2-digit' })}, ${l.admin}`;
+    b.textContent = l.week ? `${l.nickname} ${span(l.week)} ${ACTS[l.action]}` : '전체기록 초기화';
+    i.textContent = `${[l.old && num(l.old), l.next && num(l.next)].filter(Boolean).join(' → ')}${l.week ? '. 사유: ' : ''}${l.reason}`;
+    li.append(t, b, i); return li;
+  }));
+  if (!list.length) $('logs').textContent = '아직 이력이 없습니다.';
+};
+const changed = async text => { await loadMine(); await freshRiders(); await drawAdmin(); toast(text); };
+const busy = async act => { const all = $('aform').querySelectorAll('button'); for (const b of all) b.disabled = true; try { await act(); } finally { for (const b of all) b.disabled = false; } };
+$('aform').onsubmit = run(async e => {
+  e.preventDefault(); if (!editing) return;
+  const f = e.target, { userId, nickname, week, record } = editing, next = { km: Number(f.km.value), m: Number(f.m.value) }, why = f.why.value.trim();
+  if (!why) throw new Error('사유를 적어 주세요.');
+  if (!confirm(`${nickname}의 ${span(week)} 기록을 저장할까요?\n${record ? `이전: ${num(record)}\n` : ''}새 값: ${num(next)}\n저장하면 이 주의 기록은 회원이 바꿀 수 없습니다.`)) return;
+  await busy(async () => { await api.adminSave(userId, week, next, why); await changed(`${nickname}의 기록을 저장했습니다.`); });
+});
+$('adel').onclick = run(async () => {
+  if (!editing?.record) return;
+  const { userId, nickname, week, record } = editing, why = $('aform').why.value.trim();
+  if (!why) { $('aform').why.focus(); throw new Error('삭제하는 사유를 적어 주세요.'); }
+  if (!confirm(`${nickname}의 ${span(week)} 기록(${num(record)})을 삭제할까요?\n받은 하트도 함께 지워지며 되돌릴 수 없습니다.`)) return;
+  await busy(async () => { await api.adminDelete(userId, week, why, record.image); await changed(`${nickname}의 기록을 삭제했습니다.`); });
+});
+$('ano').onclick = stow;
+$('afind').oninput = drawPeople;
+$('alog').ontoggle = run(async () => { if ($('alog').open) await drawLog(); });
 
 // ── 칭찬의 광장 ──
 let order = []; // 하트를 누를 때 줄이 뒤바뀌지 않도록, 순서는 광장에 들어올 때만 정한다
@@ -185,7 +234,8 @@ $('cheergo').onclick = () => { $('cheer').close(); open('me'); };
 const village = createVillage($('map'), { onArrive: id => open(id, true), onMove: () => { $('hint').hidden = true; } });
 const drawMine = () => {
   const now = records.find(r => r.week === weekStart());
-  for (const p of document.querySelectorAll('.mine')) p.textContent = now ? `이번 주 인증 완료: ${km(now.km)}, ${meters(now.m)}. 다시 올리면 새 기록으로 바뀝니다.` : '이번 주는 아직 인증하지 않았습니다.';
+  for (const p of document.querySelectorAll('.mine')) p.textContent = now?.byAdmin ? `이번 주 기록은 관리자 확인 완료: ${num(now)}. 바꿔야 하면 관리자에게 말해 주세요.` : now ? `이번 주 인증 완료: ${num(now)}. 다시 올리면 새 기록으로 바뀝니다.` : '이번 주는 아직 인증하지 않았습니다.';
+  $('file').parentElement.hidden = !!now?.byAdmin; if (now?.byAdmin) { close(); gate(false); } // 관리자가 확인한 주는 다시 올릴 수 없다
   for (const p of document.querySelectorAll('.before')) p.hidden = weekStart() >= HEART_START;
 };
 const gate = on => { $('gate').hidden = !on; $('home').hidden = on; };
@@ -195,17 +245,18 @@ const open = run(async (id, rode) => {
   village.stop(); toast('');
   $('ptitle').textContent = id === 'me' ? '내 라이더 꾸미기' : SPOTS.find(b => b.id === id).name;
   for (const s of document.querySelectorAll('[data-panel]')) s.hidden = s.dataset.panel !== id;
-  if (id === 'cert') { drawMine(); gate(rode); }
+  if (id === 'cert') { gate(rode); drawMine(); }
   $('gboard').hidden = id !== 'game';
   $('panel').showModal(); $('panel').scrollTop = 0;
-  if (id === 'cert' && rode) $('gateyes').focus();
+  if (id === 'cert' && !$('gate').hidden) $('gateyes').focus();
+  if (id === 'cert') { await loadMine().catch(() => {}); if ($('panel').open) drawMine(); } // 그 사이 관리자가 입력했을 수 있다
   if (id === 'plaza') { $('left').textContent = '불러오는 중입니다.'; $('people').replaceChildren(); drawPodium(); await drawPlaza(true); }
   if (id === 'me') drawSelf();
   if (id === 'earth') drawEarth();
   if (id === 'game') { fx.load(); board(false); cover(); game.ready(); }
   if (id === 'rank') { fillKeys(); await loadMine(); await drawRank(); }
   if (id === 'photo') { shot = 0; drawShot(); }
-  if (id === 'admin') { drawMedia(); await drawAdmin(); }
+  if (id === 'admin') { $('afind').value = ''; $('alog').open = false; drawMedia(); await drawAdmin(); }
 });
 const shut = () => $('panel').close();
 $('panel').onclose = () => { game.stop(); close(); toast($('toast').textContent); if (me) { village.start(); (stale ? freshRiders() : Promise.resolve()).then(cheer); } };
@@ -320,7 +371,7 @@ const loadMine = async () => {
   records = await api.myRecords();
   $('tkm').textContent = km(records.reduce((s, r) => s + r.km, 0));
   $('tm').textContent = meters(records.reduce((s, r) => s + r.m, 0));
-  $('rows').replaceChildren(...records.map(r => tr([new Date(r.uploadedAt).toLocaleDateString('ko-KR', { timeZone: 'Asia/Seoul', month: 'numeric', day: 'numeric' }), span(r.week), km(r.km), meters(r.m)])));
+  $('rows').replaceChildren(...records.map(r => tr([new Date(r.uploadedAt).toLocaleDateString('ko-KR', { timeZone: 'Asia/Seoul', month: 'numeric', day: 'numeric' }), span(r.week) + (r.byAdmin ? ' (관리자 확인)' : ''), km(r.km), meters(r.m)])));
   if (!records.length) $('rows').append(empty(4, '첫 캡처를 올려 보세요.'));
 };
 const refresh = async () => {
@@ -372,39 +423,50 @@ const ocr = async file => {
   try { return (await worker.recognize(file)).data.text; } finally { await worker.terminate(); }
 };
 
-const close = () => { job++; $('confirm').hidden = true; $('confirm').reset(); $('file').value = ''; image = null; };
+let found = null, unsure = false, picked = null; // found: 캡처에서 읽은 값. 회원은 고칠 수 없다
+const close = () => { job++; $('confirm').hidden = true; $('confirm').reset(); $('file').value = ''; image = found = picked = null; };
 $('cancel').onclick = close;
+// 지금 단계에서 쓸 단추만 보여 준다. ok: 읽음, retry: 인식 프로그램을 못 받음, 없으면 등록할 수 없음
+const step = (mode, text) => {
+  for (const id of ['read', 'sure', 'submit', 'differ']) $(id).hidden = mode !== 'ok';
+  $('retry').hidden = mode !== 'retry'; $('status').textContent = text; $('submit').disabled = false;
+  $('rkm').textContent = found ? km(found.km) : ''; $('rm').textContent = found ? meters(found.m) : '';
+};
+const askAdmin = why => { found = null; step('', `${why} 관리자에게 세싸 아이디와 이 캡처를 보내 주세요. 확인한 뒤 대신 입력해 드립니다.`); };
+const late = ms => new Promise((_, no) => setTimeout(no, ms, new Error('late')));
 
+const readCapture = async () => {
+  const id = ++job; found = null; step('', '숫자를 읽는 중입니다. 처음에는 시간이 걸릴 수 있어요.');
+  let text; try { text = await Promise.race([ocr(picked), late(120000)]); } catch { if (id === job) step('retry', '인식 프로그램을 불러오지 못했습니다. 인터넷 연결을 확인하고 다시 시도해 주세요. 계속 안 되면 관리자에게 캡처를 보내 주세요.'); return; }
+  if (id !== job) return;
+  const r = parseCapture(text, capturedWeek);
+  if (r.period === 'other') return step('', '이번 주 캡처가 아닌 것으로 보여 등록할 수 없습니다. 이번 주 화면을 다시 올려 주세요.');
+  if (!readable(r)) return askAdmin('캡처에서 거리와 고도를 모두 읽지 못했습니다.');
+  found = { km: r.km, m: Math.round(r.m) }; unsure = r.period !== 'current';
+  step('ok', '캡처와 숫자가 같은지 꼭 확인해 주세요.');
+};
 $('file').onchange = run(async () => {
   const file = $('file').files[0];
   if (!file || !me) return;
-  const id = ++job, f = $('confirm');
-  toast(''); f.reset();
+  toast(''); $('confirm').reset(); picked = file; job++; found = null; step('', '사진을 여는 중입니다.'); // 앞서 읽은 숫자가 새 사진과 섞이지 않게
   try { image = await shrink(file); } catch { close(); throw new Error('이 사진은 열 수 없습니다. 스크린샷(PNG/JPG)을 올려 주세요.'); }
   capturedWeek = weekStart();
   URL.revokeObjectURL($('preview').src); $('preview').src = URL.createObjectURL(image);
-  $('week').textContent = `대상 주간: ${span(capturedWeek)}`;
-  $('status').textContent = '숫자를 읽는 중입니다. 처음에는 시간이 걸릴 수 있어요. 직접 입력해도 됩니다.';
-  $('submit').disabled = false; f.hidden = false;
-  try {
-    const found = parseCapture(await ocr(file), capturedWeek);
-    if (id !== job) return;
-    if (found.period === 'other') { $('submit').disabled = true; $('status').textContent = '이번 주 캡처가 아닌 것으로 보여 등록할 수 없습니다. 이번 주 화면을 다시 올려 주세요.'; return; }
-    if (found.km !== null && !f.km.value) f.km.value = found.km;
-    if (found.m !== null && !f.m.value) f.m.value = found.m;
-    $('status').textContent = found.km !== null && found.m !== null ? '읽은 값이 캡처와 같은지 꼭 확인해 주세요.' : '일부를 읽지 못했습니다. 직접 입력해 주세요.';
-  } catch { if (id === job) $('status').textContent = '자동 인식을 사용할 수 없습니다. 직접 입력해 주세요.'; }
+  $('week').textContent = `대상 주간: ${span(capturedWeek)}`; $('confirm').hidden = false;
+  await readCapture();
 });
+$('retry').onclick = run(readCapture);
+$('differ').onclick = () => askAdmin('숫자가 다르면 등록하지 않습니다.');
 
 $('confirm').onsubmit = run(async e => {
   e.preventDefault();
-  if ($('submit').disabled) return;
-  const f = e.target, next = { km: Number(f.km.value), m: Number(f.m.value), image };
+  if ($('submit').disabled || !found) return;
+  const next = { ...found, image, unsure };
   if (capturedWeek !== weekStart()) { close(); throw new Error('주가 바뀌었습니다. 이번 주 캡처를 다시 올려 주세요.'); }
   $('submit').disabled = true;
   try {
     const old = (await api.myRecords()).find(r => r.week === capturedWeek);
-    if (old && !confirm(`이번 주 기록을 덮어씁니다.\n기존: ${km(old.km)}, ${meters(old.m)}\n새 값: ${km(next.km)}, ${meters(next.m)}`)) return;
+    if (old && !old.byAdmin && !confirm(`이번 주 기록을 덮어씁니다.\n기존: ${num(old)}\n새 값: ${num(next)}`)) return;
     await api.saveRecord(next);
     await loadMine(); await freshRiders(); shut(); toast('인증 완료! 칭찬의 광장에 들러 동료를 응원해 보세요.');
   } finally { $('submit').disabled = false; }
