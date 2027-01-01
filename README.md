@@ -14,6 +14,7 @@
    이어서 새 창에 `supabase/level.sql` 전체를 붙여넣고 **Run** (레벨, 챔피언 저지, 지구종주. 이미 마을을 쓰던 앱은 이 파일만 실행)
    이어서 새 창에 `supabase/game.sql` 전체를 붙여넣고 **Run** (미니게임 월간랭킹. 이미 레벨을 쓰던 앱은 이 파일만 실행)
    이어서 새 창에 `supabase/records.sql` 전체를 붙여넣고 **Run** (부정입력 막기, 관리자 입력. 이미 미니게임을 쓰던 앱은 이 파일만 실행하고, 바로 새 앱을 적용)
+   이어서 새 창에 `supabase/jersey.sql` 전체를 붙여넣고 **Run** (저지 고르기, 저지와 자전거와 헬멧 색 통일. 이미 부정입력 막기를 쓰던 앱은 이 파일만 실행하고, 바로 새 앱을 적용. 이 뒤에는 `level.sql`을 다시 실행하지 않음)
 5. 앱에서 본인 아이디로 가입한 뒤 SQL Editor에서 실행:
    `update public.profiles set is_admin = true where nickname = '내아이디';`
 
