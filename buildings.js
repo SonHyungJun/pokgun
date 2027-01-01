@@ -1,7 +1,7 @@
 // 마을의 건물, 전광판, 지구본. 멈춰 있는 부분(still)은 한 번만 그려 두고, 움직이는 부분(live)만 매번 그린다
 // 빛은 오른쪽 위에서 온다: 오른쪽 면은 밝고, 왼쪽 옆면과 처마 밑은 그늘이다
-import { rnd } from './scenery.js?v=20';
-import { globe } from './earth.js?v=20';
+import { rnd } from './scenery.js?v=21';
+import { globe } from './earth.js?v=21';
 
 const TAU = Math.PI * 2, SHADE = '#0f3a3f', INK = '#1b2b38', CREAM = '#f8e3b8', GOLD = '#fdd017', TEAL = '#1f5f73', RED = '#c8452f';
 const poly = (c, fill, ...p) => { c.fillStyle = fill; c.beginPath(); for (let i = 0; i < p.length; i += 2) c.lineTo(p[i], p[i + 1]); c.closePath(); c.fill(); };
@@ -53,6 +53,8 @@ const awning = (c, x, y, w, h, n, a, b) => { // 줄무늬 차양과 그 그늘
 const bush = (c, x, y, s) => { veil(c, .4, () => oval(c, SHADE, x - 4 * s, y + 1, 12 * s, 3.4 * s)); for (const [a, b, r, col] of [[-6, -5, 6, '#24523c'], [5, -5, 6.4, '#2f6240'], [0, -9, 7, '#3f7044'], [3, -10, 4.6, '#6f9043'], [7, -7, 3.2, '#86a04a'], [4, -12, 2, '#b1b34e']]) oval(c, col, x + a * s, y + b * s, r * s, r * .86 * s); };
 const barrel = (c, x, y) => { veil(c, .4, () => oval(c, SHADE, x - 4, y, 9, 3)); box(c, across(c, x - 7, x + 7, '#5b3a22', '#8a5a35', '#b98250'), x - 7, y - 17, 14, 17, 3); for (const q of [-14, -5]) box(c, across(c, x - 7, x + 7, '#3a4247', '#8d9896'), x - 7.4, y + q, 14.8, 2); oval(c, '#6b4528', x, y - 17, 6.6, 2.2); };
 const lamp = (c, x, y, h) => { veil(c, .4, () => oval(c, SHADE, x - 4, y, 7, 2)); box(c, across(c, x - 1.5, x + 1.5, '#16232d', '#4a5b66'), x - 1.4, y - h, 2.8, h); box(c, INK, x - 4, y - 2.5, 8, 3, 1); veil(c, .28, () => oval(c, '#ffe28a', x, y - h - 4, 10)); poly(c, '#ffe9a3', x - 3.4, y - h - 8, x + 3.4, y - h - 8, x + 2.4, y - h, x - 2.4, y - h); poly(c, INK, x - 5, y - h - 8, x, y - h - 12, x + 5, y - h - 8); };
+
+const tuftRow = c => { for (const [x, s] of [[-54, 1], [-40, .7], [-22, .8], [24, .9]]) for (const [col, d] of [['#2f5a3c', 0], ['#9aa748', 1.4]]) for (const a of [-3, 0, 3]) line(c, col, 1.5 * s, x + d + a * .5, 4, x + d + a * 1.3, 4 - (a ? 7 : 10) * s); };
 
 // ── 멈춰 있는 부분 ──
 export const still = {
@@ -121,6 +123,18 @@ export const still = {
     ground(c, 72); box(c, across(c, -62, 62, '#8f8462', '#cfc3a0'), -62, -12, 124, 14, 3); box(c, '#e9dfbd', -60, -13, 122, 4, 2); box(c, across(c, -50, 50, '#b19f73', '#e6d3a4', '#fff0cd'), -50, -44, 100, 32, 3); plaster(c, 601, -50, -40, 100, 28, '#fffdf0'); box(c, '#fff6da', -53, -47, 107, 6, 2); box(c, '#9a7408', -45, -39, 90, 23, 3); box(c, INK, -43.5, -37.5, 87, 20, 2);
     box(c, across(c, -7, 7, '#7a5a10', '#fdd017'), -6, -56, 12, 10, 2); oval(c, '#c79a10', 0, -47, 14, 3); bush(c, -58, 6, .7); bush(c, 60, 5, .7);
   },
+  sign(c) { // '건설 중' 표지판: 나무 기둥, 줄무늬 가로대, 쌓아 둔 흙과 삽
+    veil(c, .34, () => oval(c, SHADE, -12, 3, 58, 9)); for (const x of [-34, 34]) { veil(c, .4, () => oval(c, SHADE, x - 5, 1, 9, 3)); box(c, across(c, x - 4, x + 4, '#4f3119', '#8a5a35', '#bd8652'), x - 4, -74, 8, 75, 2); }
+    veil(c, .3, () => box(c, SHADE, -50, -76, 98, 42, 5)); box(c, '#4a2d18', -50, -80, 100, 42, 5); box(c, across(c, -48, 51, '#dfae08', '#fdd017', '#ffe66e'), -48, -82, 99, 41, 4); c.strokeStyle = INK; c.lineWidth = 2; c.beginPath(); c.roundRect(-44.5, -78.5, 92, 34, 3); c.stroke();
+    for (const [x, y] of [[-41, -75], [44, -75], [-41, -48], [44, -48]]) { oval(c, '#9a7408', x, y, 1.7); oval(c, '#fff3b0', x + .4, y - .4, .8); }
+    c.save(); c.beginPath(); c.roundRect(-46, -29, 92, 12, 2); c.clip(); box(c, CREAM, -46, -29, 92, 12); for (let x = -58; x < 50; x += 20) poly(c, RED, x, -17, x + 10, -17, x + 20, -29, x + 10, -29); c.globalAlpha = .25; box(c, SHADE, -46, -20, 92, 3); c.restore();
+    poly(c, '#6b5433', 30,5, 40,-7, 52,-12, 64,-5, 74,5); poly(c, '#a88c5c', 44,5, 50,-11, 53,-12, 64,-5, 74,5); poly(c, '#c9ae78', 56,-9, 64,-5, 70,2, 60,-1); line(c, '#8a5a35', 2.6, 50, -8, 60, -36); line(c, '#c08a54', 1, 50.8, -8, 60.8, -36); line(c, '#5b3a22', 3, 56, -37, 64.5, -34.5); tuftRow(c);
+  },
+  banner(c, { colors: [dark, mid, lit] }) { // 미니게임 배너: 나무 기둥 두 개에 걸린 간판. 색만 게임마다 바뀐다
+    veil(c, .34, () => oval(c, SHADE, -14, 3, 72, 10)); for (const x of [-50, 50]) { veil(c, .4, () => oval(c, SHADE, x - 6, 1, 11, 3.6)); box(c, across(c, x - 5, x + 5, '#4f3119', '#8a5a35', '#bd8652'), x - 5, -104, 10, 105, 2); oval(c, '#c79a10', x, -106, 5); oval(c, '#ffe884', x + 1.4, -107.4, 2); }
+    box(c, across(c, -62, 64, '#5b3a22', '#96653b', '#c38d58'), -62, -99, 124, 7, 2); for (const x of [-34, 34]) line(c, INK, 2, x, -92, x, -84);
+    veil(c, .32, () => box(c, SHADE, -62, -80, 120, 62, 7)); box(c, '#4a2d18', -61, -85, 122, 62, 7); box(c, across(c, -58, 62, dark, mid, lit), -58, -87, 120, 61, 6); c.strokeStyle = CREAM; c.lineWidth = 2; c.beginPath(); c.roundRect(-53, -82, 110, 51, 4); c.stroke(); tuftRow(c);
+  },
 };
 
 // ── 움직이는 부분과 글자 ──
@@ -144,15 +158,17 @@ export const live = {
     poly(c, '#5b8fa0', -119,-215, 119,-215, 119,-65, -119,-65); poly(c, '#33525f', -119,-65, -30,-168, 50,-65); poly(c, '#8b765b', -30,-168, 50,-65, -14,-65); oval(c, GOLD, 78, -184, 13);
     c.fillStyle = '#fff8e8'; c.textAlign = 'center'; c.font = '21px "Black Han Sans","Malgun Gothic",sans-serif'; c.fillText('멋진 사진을 기다립니다', 0, -84);
   },
+  sign(c) { c.fillStyle = INK; c.textAlign = 'center'; c.font = '25px "Black Han Sans","Malgun Gothic",sans-serif'; c.fillText('건설 중', 1.5, -52.5); },
+  banner(c, { icon }) { c.fillStyle = CREAM; c.textAlign = 'center'; c.font = '36px "Black Han Sans","Malgun Gothic",sans-serif'; c.fillText(icon, 2, -43); },
   earth(c, text) { c.fillStyle = GOLD; c.textAlign = 'center'; c.font = '17px "Black Han Sans","Malgun Gothic",sans-serif'; c.fillText(text, 0, -21.5); },
 };
 
 // 한 번 그린 그림을 화면 배율에 맞춰 보관한다. 배율이나 지구본의 자리가 바뀔 때만 다시 그린다
 const kept = new Map(), ROOM = { photo: [158, 256, 22], earth: [100, 168, 20], plaza: [106, 112, 20] };
-export const building = (c, id, scale, at) => {
+export const building = (c, id, scale, at, spot) => {
   const [half, up, low] = ROOM[id] || [108, 156, 20], k = Math.min(3, scale), key = `${k}/${at ? `${at.lon},${at.lat}` : ''}`; let s = kept.get(id);
   if (s?.key !== key) {
-    const pic = document.createElement('canvas'); pic.width = Math.ceil(half * 2 * k); pic.height = Math.ceil((up + low) * k); const g = pic.getContext('2d'); g.scale(k, k); g.translate(half, up); g.lineCap = 'butt'; still[id](g);
+    const pic = document.createElement('canvas'); pic.width = Math.ceil(half * 2 * k); pic.height = Math.ceil((up + low) * k); const g = pic.getContext('2d'); g.scale(k, k); g.translate(half, up); g.lineCap = 'butt'; (still[id] || still.banner)(g, spot);
     if (at) { // 놋쇠 고리에 걸린 지구본
       g.lineCap = 'round'; for (const [col, w, d] of [['#6b4a10', 7, 0], ['#c79a10', 5, 0], ['#ffe884', 1.4, 1.2]]) { g.strokeStyle = col; g.lineWidth = w; g.beginPath(); g.arc(d, -104 - d, 56, -1, 2.3); g.stroke(); }
       globe(g, 0, -104, 48, at, true); const v = g.createRadialGradient(18, -122, 8, 0, -104, 50); v.addColorStop(0, 'rgba(255,246,214,.3)'); v.addColorStop(.45, 'rgba(255,246,214,0)'); v.addColorStop(1, 'rgba(8,38,50,.55)'); oval(g, v, 0, -104, 48); for (const e of [[29, -152], [-37, -62]]) oval(g, '#fdd017', ...e, 4);
