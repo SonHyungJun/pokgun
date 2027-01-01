@@ -79,7 +79,14 @@ body.play{overflow:hidden}
 .heart{flex:none;min-width:76px;border-color:#c8452f;background:#fff;color:#b3361f;font-family:inherit;font-weight:700}
 .heart[aria-pressed=true]{background:#c8452f;color:#fff}
 #left{font-weight:700}
-#alist{padding:0;list-style:none}#alist li{padding:4px 0}
+#alist,#logs{margin:0 0 10px;padding:0;list-style:none}#alist li,#logs li{padding:10px 0;border-top:1px solid #0002}
+#alist .line{display:flex;align-items:center;gap:8px}#alist .line>div{flex:1}#alist .line>button{flex:none;font-size:15px}
+#alist b,#alist .line span,#alist small,#logs b,#logs span,#logs small{display:block;overflow-wrap:anywhere}#alist small,#logs small{font-size:14px;color:#5b4a2a}#alist .admin{color:var(--teal)}#alist .doubt{color:#b3261e;font-weight:700}
+#alist .cap{display:block;max-width:100%;max-height:70dvh;margin:10px auto 0;border-radius:8px}
+#apick,#apair{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:end}#panel #acount{margin:10px 0;font-weight:700}
+#aform{margin-top:10px;padding:12px;border-radius:12px;background:#f1e2bd}#aform .row{margin:0}
+#alog{margin:0 0 10px}#alog summary{min-height:44px;padding:8px 0;font-size:18px;cursor:pointer}
+#panel #status{font-weight:700;word-break:keep-all}
 .ranks td:last-child{font-weight:700}
 
 /* 로그인 화면 */
@@ -162,3 +169,4 @@ figcaption{padding-top:8px;text-align:center}
 @media (max-height:640px){#stage:has(#gcover:not([hidden])) #ride{height:236px}}
 #monthly{word-break:keep-all}
 #lookhelp{margin-top:18px;padding-top:12px;border-top:1px solid #0002}
+#confirm .row button{white-space:nowrap}

@@ -68,6 +68,11 @@ export const parseCapture = (text, week = weekStart()) => {
   return { km, m, period };
 };
 
+// 등록할 수 있는 값인지. 하나라도 못 읽었거나 데이터베이스가 받지 않는 값이면 관리자에게 보내게 한다
+export const readable = ({ km, m }) => km !== null && m !== null && km <= 5000 && m <= 100000;
+// 관리자가 캡처와 비교해 볼 기록. 관리자가 이미 확인한 것은 빼고, 막지는 않는다
+export const doubts = r => !r || r.byAdmin ? [] : [r.km > 500 && '거리 500km 넘음', r.m > 10000 && '고도 10,000m 넘음', r.unsure && '기간을 못 읽음'].filter(Boolean);
+
 export const nicknameOk = s => /^[가-힣a-zA-Z0-9_]{2,10}$/.test(s);
 export const emailFor = (nickname, domain) =>
   'u' + [...new TextEncoder().encode(nickname.toLowerCase())].map(b => b.toString(16).padStart(2, '0')).join('') + '@' + domain;
