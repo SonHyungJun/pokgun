@@ -1,7 +1,7 @@
 // 안전거리 유지 게임의 화면과 버튼. 규칙은 ride.js
-import { create, step, warning } from './ride.js?v=22';
-import { rider, poly, box, oval, line, C } from './village.js?v=22';
-import { createCourse, deer, lamp, hole, portal, chevron } from './course.js?v=22';
+import { create, step, warning } from './ride.js?v=23';
+import { rider, poly, box, oval, line, C } from './village.js?v=23';
+import { createCourse, deer, lamp, hole, portal, chevron } from './course.js?v=23';
 
 const TAU = Math.PI * 2, PX = 30, WHEEL = 25.5; // PX: 1m의 그림 크기, WHEEL: 라이더 중심에서 바퀴 끝까지
 const bubble = (c, text, x, y, size) => { c.font = `${size}px "Black Han Sans","Malgun Gothic",sans-serif`; const w = c.measureText(text).width + size; box(c, C.ink, x - w / 2 - 2, y - size * 1.5 - 2, w + 4, size * 1.7 + 4, 10); box(c, '#fff', x - w / 2, y - size * 1.5, w, size * 1.7, 9); poly(c, '#fff', x + 2, y, x + 14, y, x + 10, y + 10); c.fillStyle = '#b3261e'; c.textAlign = 'center'; c.fillText(text, x, y - size * .3); };

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { weekStart, range, score, certPoint, rank, parseCapture, readable, doubts, thursday, levelOf, lookFor, ITEMS, JERSEYS, PLAIN, laps, nextStop, STOPS, LAP } from '../core.js';
+import { weekStart, range, score, certPoint, rank, parseCapture, readable, mergeReads, doubts, thursday, levelOf, lookFor, ITEMS, JERSEYS, PLAIN, laps, nextStop, STOPS, LAP } from '../core.js';
 
 test('한국 시간 월요일 0시에 주가 바뀜', () => {
   assert.equal(weekStart(new Date('2027-01-03T14:59:59Z')), '2026-12-28'); // 일 23:59
@@ -20,17 +20,17 @@ test('점수와 공동 순위', () => {
   assert.deepEqual(r.map(x => [x.nickname, x.place]), [['c', 1], ['a', 2], ['b', 2], ['d', 4]]);
 });
 test('캡처 글자 해석', () => {
-  assert.deepEqual(parseCapture('이번 주\n거리 123.4 km\n시간 5시간 30분\n획득 고도 1,234 m', '2026-12-28'), { km: 123.4, m: 1234, period: 'current' });
+  assert.deepEqual(parseCapture('이번 주\n거리 123.4 km\n시간 5시간 30분\n획득 고도 1,234 m', '2026-12-28'), { km: 123.4, m: 1234, period: 'current', dot: true });
   assert.equal(parseCapture('지난 주 거리 10 km', '2026-12-28').period, 'other');
   assert.equal(parseCapture('12월 28일 - 1월 3일', '2026-12-28').period, 'current');
   assert.equal(parseCapture('12월 21일 - 12월 27일', '2026-12-28').period, 'other');
-  assert.deepEqual(parseCapture('평속 25 km/h', '2026-12-28'), { km: null, m: null, period: 'unknown' });
+  assert.deepEqual(parseCapture('평속 25 km/h', '2026-12-28'), { km: null, m: null, period: 'unknown', dot: false });
 });
 test('실제 스트라바 화면(영문)의 인식 글자', () => {
   const text = 'SKT 1:30\nThis week  & AllRide ~\nDistance           Elev Gain\n51.77km 565m\nTime\n1h 53m\nPast 12 weeks\n400 km\n200 km\n0 km\nNOV DEC JAN';
-  assert.deepEqual(parseCapture(text, '2026-12-28'), { km: 51.77, m: 565, period: 'current' });
+  assert.deepEqual(parseCapture(text, '2026-12-28'), { km: 51.77, m: 565, period: 'current', dot: true });
   // 고도를 못 읽었을 때 시간(53m)이나 그래프 눈금으로 채우지 않는다
-  assert.deepEqual(parseCapture(text.replace('51.77km 565m', ''), '2026-12-28'), { km: null, m: null, period: 'current' });
+  assert.deepEqual(parseCapture(text.replace('51.77km 565m', ''), '2026-12-28'), { km: null, m: null, period: 'current', dot: false });
 });
 
 test('레벨은 100점마다 하나, 잠긴 꾸미기는 벗김', () => {
@@ -55,4 +55,19 @@ test('등록할 수 있는 값과 관리자가 확인할 기록', () => {
   assert.deepEqual(doubts({ km: 500, m: 10000 }), []); assert.deepEqual(doubts(undefined), []);
   assert.equal(doubts({ km: 501, m: 10001, unsure: true }).length, 3);
   assert.deepEqual(doubts({ km: 900, m: 1, byAdmin: true }), []);
+});
+
+test('놓친 소수점과 쉼표 되살리기', () => {
+  const read = (d, e) => { const { km, m } = parseCapture(`This week\nDistance Elev Gain Time\n${d} km ${e} m 6h 21m\nPast 12 weeks\n500 km`, '2026-12-28'); return [km, m]; };
+  assert.deepEqual(read('15118', '1,951'), [151.18, 1951]); // 회원 캡처에서 실제로 나온 결과
+  assert.deepEqual(read('151 18', '1 951'), [151.18, 1951]); assert.deepEqual(read('151. 18', '1.951'), [151.18, 1951]); assert.deepEqual(read('151,18', '51'), [151.18, 51]);
+  assert.deepEqual(read('1234', '0'), [12.34, 0]); assert.deepEqual(read('1,234.56', '12,345'), [1234.56, 12345]); assert.deepEqual(read('1,234', '5'), [1234, 5]);
+  assert.deepEqual(read('98', '565'), [98, 565]); assert.deepEqual(read('8.5', '1951'), [8.5, 1951]);
+});
+test('여러 번 읽은 결과 모으기', () => {
+  const r = (km, m, dot, period = 'current') => ({ km, m, dot, period });
+  assert.deepEqual(mergeReads([r(512, 1951, false), r(5.12, 1951, true)]), { km: 5.12, m: 1951, period: 'current', agreed: false });
+  assert.deepEqual(mergeReads([r(151.18, 1951, false), r(151.18, 1951, true, 'unknown')]), { km: 151.18, m: 1951, period: 'current', agreed: true });
+  assert.deepEqual(mergeReads([r(81.76, null, true), r(81.76, 1910, true), r(81.16, 1910, true)]), { km: 81.76, m: 1910, period: 'current', agreed: true });
+  assert.deepEqual(mergeReads([r(null, null, false, 'other')]), { km: null, m: null, period: 'other', agreed: false });
 });
