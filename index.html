@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#1b2b38">
 <title>마일리지의 제왕 - 주간 랭킹</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Gowun+Dodum&display=swap">
-<link rel="stylesheet" href="style.css?v=23">
+<link rel="stylesheet" href="style.css?v=24">
 </head>
 <body>
 
@@ -73,6 +73,7 @@
       <ol class="rules">
         <li>1주일 여러 번 업데이트 가능하나, 마지막 날 데이터가 그 주 데이터의 최종 데이터가 됩니다.</li>
         <li>거리와 고도는 캡처에서 자동으로 읽으며 직접 고칠 수 없습니다. 숫자가 다르거나 읽지 못하면 관리자에게 캡처를 보내 주세요. 관리자가 확인한 뒤 대신 입력합니다.</li>
+        <li>일주일에 거리는 1,500km, 획득고도는 12,000m까지 등록할 수 있습니다.</li>
         <li>관리자가 입력한 주의 기록은 회원이 바꿀 수 없습니다.</li>
         <li>점수산식 = 인증점수(30점) + 주간 총거리(km) + 주간 총획득고도(m)/20 + 좋아요 점수(준 하트 + 받은 하트)</li>
         <li>한 주는 월~일요일이며, 일요일 밤 12시가 지나면 지난주는 인증할 수 없습니다.</li>
@@ -170,7 +171,7 @@
     <p id="acount" role="status"></p>
     <ul id="alist"></ul>
     <form id="aform" hidden>
-      <div id="apair"><label>거리 (km) <input name="km" type="number" inputmode="decimal" min="0" max="5000" step="0.01" required></label><label>획득고도 (m) <input name="m" type="number" inputmode="numeric" min="0" max="100000" step="1" required></label></div>
+      <div id="apair"><label>거리 (km) <input name="km" type="number" inputmode="decimal" min="0" max="1500" step="0.01" required></label><label>획득고도 (m) <input name="m" type="number" inputmode="numeric" min="0" max="12000" step="1" required></label></div>
       <label>사유 <input name="why" maxlength="100" required placeholder="예: 인식이 안 된 캡처를 받아 확인함"></label>
       <div class="row"><button id="asave">저장</button><button id="adel" type="button" class="danger">기록 삭제</button><button id="ano" type="button" class="ghost">닫기</button></div>
     </form>
@@ -200,6 +201,6 @@
   <p id="cheerp"></p>
   <div class="row"><button id="cheergo" type="button">꾸미러 가기</button><button id="cheerok" type="button" class="ghost">확인</button></div>
 </dialog>
-<script type="module" src="app.js?v=23"></script>
+<script type="module" src="app.js?v=24"></script>
 </body>
 </html>

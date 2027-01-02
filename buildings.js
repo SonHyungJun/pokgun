@@ -1,7 +1,7 @@
 // 마을의 건물, 전광판, 지구본. 멈춰 있는 부분(still)은 한 번만 그려 두고, 움직이는 부분(live)만 매번 그린다
 // 빛은 오른쪽 위에서 온다: 오른쪽 면은 밝고, 왼쪽 옆면과 처마 밑은 그늘이다
-import { rnd } from './scenery.js?v=23';
-import { globe } from './earth.js?v=23';
+import { rnd } from './scenery.js?v=24';
+import { globe } from './earth.js?v=24';
 
 const TAU = Math.PI * 2, SHADE = '#0f3a3f', INK = '#1b2b38', CREAM = '#f8e3b8', GOLD = '#fdd017', TEAL = '#1f5f73', RED = '#c8452f';
 const poly = (c, fill, ...p) => { c.fillStyle = fill; c.beginPath(); for (let i = 0; i < p.length; i += 2) c.lineTo(p[i], p[i + 1]); c.closePath(); c.fill(); };

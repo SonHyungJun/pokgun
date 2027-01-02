@@ -1,6 +1,6 @@
 // 동쪽 구역의 풍경: 비어 있는 산과 들판. 마을과 맞닿는 x=1200에서는 마을과 같은 그림을 한 번 더 그려서 이음매를 없앤다
-import { ZONE, W, H, SPOTS, LANES, dist, nearest } from './map.js?v=23';
-import { rnd, poly, oval, dab, peak, mist, ridge, blot, meadow, edges, road, tuft, stone, spots, shore, blocks, finish } from './scenery.js?v=23';
+import { ZONE, W, H, SPOTS, LANES, dist, nearest } from './map.js?v=24';
+import { rnd, poly, oval, dab, peak, mist, ridge, blot, meadow, edges, road, tuft, stone, spots, shore, blocks, finish } from './scenery.js?v=24';
 
 const TAU = Math.PI * 2;
 // 들판 끝의 높이. 마을의 끝(1200, 454)에서 이어진다
