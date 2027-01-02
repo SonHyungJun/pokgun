@@ -1,6 +1,7 @@
 -- '마일리지의 제왕' 4차 업데이트: 마일리지 부정입력 막기, 관리자 입력과 수정. game.sql을 실행한 뒤 한 번 실행합니다.
 -- 회원, 기록, 하트는 지우거나 바꾸지 않습니다. 다시 실행해도 안전합니다.
--- 실행하면 예전 앱에서는 인증과 기록 삭제가 되지 않습니다. 새 앱을 바로 이어서 적용하세요.
+-- 2027-01-02: 일주일 최대값을 거리 1,500km, 획득고도 12,000m로 바꿈 (이미 실행한 앱은 한 번 더 실행. 이미 저장된 기록은 그대로)
+-- 처음 실행하면 예전 앱에서는 인증과 기록 삭제가 되지 않습니다. 새 앱을 바로 이어서 적용하세요.
 begin;
 
 alter table public.records
@@ -50,7 +51,7 @@ language plpgsql security definer set search_path = '' as $$
 declare me uuid := auth.uid(); wk date := public.current_week();
 begin
   if me is null then raise exception '로그인이 필요합니다'; end if;
-  if p_km is null or p_m is null or p_km not between 0 and 5000 or p_m not between 0 and 100000 then raise exception '거리나 고도가 올바르지 않습니다'; end if;
+  if p_km is null or p_m is null or p_km not between 0 and 1500 or p_m not between 0 and 12000 then raise exception '일주일에 거리는 1,500km, 획득고도는 12,000m까지만 등록할 수 있습니다'; end if;
   if p_image is null or p_image !~ ('^' || me::text || '/' || wk::text || '-[0-9a-f-]{36}[.]jpg$')
     or not exists (select 1 from storage.objects where bucket_id = 'captures' and name = p_image) then raise exception '이번 주 캡처를 먼저 올려 주세요'; end if;
   insert into public.records as r (user_id, week_start, distance_km, elevation_m, image_path, check_week)
@@ -68,7 +69,7 @@ declare old public.records; had boolean; who text; boss text; why text := btrim(
 begin
   if not public.is_admin() then raise exception '관리자만 가능합니다'; end if;
   if p_week is null or extract(isodow from p_week) <> 1 or p_week > public.current_week() or p_week < public.current_week() - 49 then raise exception '입력할 수 없는 주입니다'; end if;
-  if p_km is null or p_m is null or p_km not between 0 and 5000 or p_m not between 0 and 100000 then raise exception '거리나 고도가 올바르지 않습니다'; end if;
+  if p_km is null or p_m is null or p_km not between 0 and 1500 or p_m not between 0 and 12000 then raise exception '일주일에 거리는 1,500km, 획득고도는 12,000m까지만 등록할 수 있습니다'; end if;
   if length(why) not between 1 and 100 then raise exception '사유를 100자 이내로 적어 주세요'; end if;
   select nickname into who from public.profiles where id = p_user;
   if who is null then raise exception '없는 회원입니다'; end if;

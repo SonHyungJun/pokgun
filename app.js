@@ -1,13 +1,13 @@
-import { connect, demo } from './backend.js?v=23';
-import { kst, weekStart, addDays, thursday, rank, parseCapture, mergeReads, readable, doubts, nicknameOk, HEART_START, HEART_LIMIT, ITEMS, JERSEYS, STOPS, LAP, laps, nextStop } from './core.js?v=23';
-import { recordsToExcel } from './excel.js?v=23';
-import { start, stop, playing, setTrack } from './music.js?v=23';
-import { createVillage, portrait } from './village.js?v=23';
-import { globe, place } from './earth.js?v=23';
-import { createGame } from './game.js?v=23';
-import { readText } from './ocr.js?v=23';
-import * as fx from './sound.js?v=23';
-import { SPOTS } from './map.js?v=23';
+import { connect, demo } from './backend.js?v=24';
+import { kst, weekStart, addDays, thursday, rank, parseCapture, mergeReads, readable, MAX_KM, MAX_M, doubts, nicknameOk, HEART_START, HEART_LIMIT, ITEMS, JERSEYS, STOPS, LAP, laps, nextStop } from './core.js?v=24';
+import { recordsToExcel } from './excel.js?v=24';
+import { start, stop, playing, setTrack } from './music.js?v=24';
+import { createVillage, portrait } from './village.js?v=24';
+import { globe, place } from './earth.js?v=24';
+import { createGame } from './game.js?v=24';
+import { readText } from './ocr.js?v=24';
+import * as fx from './sound.js?v=24';
+import { SPOTS } from './map.js?v=24';
 
 const $ = id => document.getElementById(id);
 const km = v => `${(Math.round(v * 100) / 100).toLocaleString('ko-KR')}km`;
@@ -442,6 +442,7 @@ const readCapture = async () => {
   if (id !== job) return;
   const r = merge(texts);
   if (r.period === 'other') return step('', '이번 주 캡처가 아닌 것으로 보여 등록할 수 없습니다. 이번 주 화면을 다시 올려 주세요.');
+  if (r.km > MAX_KM || r.m > MAX_M) return askAdmin(`읽은 값은 거리 ${km(r.km ?? 0)}, 고도 ${meters(r.m ?? 0)}입니다. 일주일에 거리는 ${km(MAX_KM)}, 획득고도는 ${meters(MAX_M)}까지만 등록할 수 있습니다. 숫자를 잘못 읽었다면`);
   if (!readable(r)) return askAdmin(`캡처에서 거리와 고도를 모두 읽지 못했습니다(거리 ${r.km ?? '없음'}, 고도 ${r.m ?? '없음'}). 'This week' 칸의 숫자가 모두 보이게 다시 캡처해 올려 보세요. 그래도 안 되면`);
   found = { km: r.km, m: Math.round(r.m) }; unsure = r.period !== 'current' || !r.agreed;
   step('ok', '캡처와 숫자가 같은지 꼭 확인해 주세요.');

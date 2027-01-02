@@ -51,7 +51,7 @@ test('지구종주 바퀴 수와 다음 도시', () => {
 });
 
 test('등록할 수 있는 값과 관리자가 확인할 기록', () => {
-  assert.deepEqual([{ km: 51.77, m: 565 }, { km: 0, m: 0 }, { km: null, m: 5 }, { km: 5, m: null }, { km: 5177, m: 5 }].map(readable), [true, true, false, false, false]);
+  assert.deepEqual([{ km: 51.77, m: 565 }, { km: 0, m: 0 }, { km: null, m: 5 }, { km: 5, m: null }, { km: 5177, m: 5 }, { km: 1500, m: 12000 }, { km: 1500.01, m: 5 }, { km: 5, m: 12001 }].map(readable), [true, true, false, false, false, true, false, false]);
   assert.deepEqual(doubts({ km: 500, m: 10000 }), []); assert.deepEqual(doubts(undefined), []);
   assert.equal(doubts({ km: 501, m: 10001, unsure: true }).length, 3);
   assert.deepEqual(doubts({ km: 900, m: 1, byAdmin: true }), []);
@@ -69,5 +69,7 @@ test('여러 번 읽은 결과 모으기', () => {
   assert.deepEqual(mergeReads([r(512, 1951, false), r(5.12, 1951, true)]), { km: 5.12, m: 1951, period: 'current', agreed: false });
   assert.deepEqual(mergeReads([r(151.18, 1951, false), r(151.18, 1951, true, 'unknown')]), { km: 151.18, m: 1951, period: 'current', agreed: true });
   assert.deepEqual(mergeReads([r(81.76, null, true), r(81.76, 1910, true), r(81.16, 1910, true)]), { km: 81.76, m: 1910, period: 'current', agreed: true });
+  assert.equal(mergeReads([r(987, 5, false), r(987, 5, false)]).agreed, false); // 소수점을 한 번도 못 읽음
+  assert.deepEqual(mergeReads([r(1711.17, 71000, true), r(1711.17, 71000, true), r(11.17, 710, true)]).km, 11.17);
   assert.deepEqual(mergeReads([r(null, null, false, 'other')]), { km: null, m: null, period: 'other', agreed: false });
 });

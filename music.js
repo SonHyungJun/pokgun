@@ -1,5 +1,5 @@
 // 배경음악. 기본곡은 'Bright Christmas'(Audioflame, music.mp3), 관리자가 고른 곡이 있으면 그 곡을 튼다
-const BASIC = 'music.mp3?v=23', VOLUME = 0.5; // 기본곡은 파일 자체를 알맞은 크기로 맞춰 두어 그대로 튼다
+const BASIC = 'music.mp3?v=24', VOLUME = 0.5; // 기본곡은 파일 자체를 알맞은 크기로 맞춰 두어 그대로 튼다
 let on = false, track = null, player = null;
 
 const load = async url => {

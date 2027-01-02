@@ -76,16 +76,19 @@ export const parseCapture = (text, week = weekStart()) => {
   else if (/이\s*번\s*주|this\s+week/i.test(t)) period = 'current';
   return { km, m, period, dot };
 };
+// agreed: 두 번 이상 같았고 소수점도 실제로 읽었는지(9.87을 987로 거듭 읽어도 믿지 않는다)
 // 같은 캡처를 여러 방법으로 읽은 결과를 하나로 모은다. 소수점을 실제로 읽은 거리를 먼저 믿고, 그다음은 많이 나온 값
 const most = list => { let best = null, n = 0; for (const v of list) { const c = list.filter(x => x === v).length; if (c > n) { best = v; n = c; } } return { value: best, count: n }; };
 export const mergeReads = reads => {
-  const kms = reads.filter(r => r.km !== null), sure = kms.filter(r => r.dot), km = most((sure.length ? sure : kms).map(r => r.km)).value;
-  const high = most(reads.map(r => r.m).filter(v => v !== null)), known = reads.map(r => r.period).filter(p => p !== 'unknown');
-  return { km, m: high.value, period: known.includes('current') ? 'current' : known[0] || 'unknown', agreed: kms.filter(r => r.km === km).length > 1 && high.count > 1 };
+  const near = (list, get, max) => { const ok = list.filter(r => get(r) <= max); return ok.length ? ok : list; }; // 최대값을 넘는 값은 잘못 읽은 것일 가능성이 커서, 다른 값이 있으면 뺀다
+  const kms = near(reads.filter(r => r.km !== null), r => r.km, MAX_KM), sure = kms.filter(r => r.dot), km = most((sure.length ? sure : kms).map(r => r.km)).value;
+  const high = most(near(reads.filter(r => r.m !== null), r => r.m, MAX_M).map(r => r.m)), known = reads.map(r => r.period).filter(p => p !== 'unknown');
+  return { km, m: high.value, period: known.includes('current') ? 'current' : known[0] || 'unknown', agreed: sure.length > 0 && kms.filter(r => r.km === km).length > 1 && high.count > 1 };
 };
 
 // 등록할 수 있는 값인지. 하나라도 못 읽었거나 데이터베이스가 받지 않는 값이면 관리자에게 보내게 한다
-export const readable = ({ km, m }) => km !== null && m !== null && km <= 5000 && m <= 100000;
+export const MAX_KM = 1500, MAX_M = 12000; // 일주일 최대값. 데이터베이스(supabase/records.sql)와 같아야 한다
+export const readable = ({ km, m }) => km !== null && m !== null && km <= MAX_KM && m <= MAX_M;
 // 관리자가 캡처와 비교해 볼 기록. 관리자가 이미 확인한 것은 빼고, 막지는 않는다
 export const doubts = r => !r || r.byAdmin ? [] : [r.km > 500 && '거리 500km 넘음', r.m > 10000 && '고도 10,000m 넘음', r.unsure && '기간이나 숫자가 불확실함'].filter(Boolean);
 
