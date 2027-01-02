@@ -1,13 +1,13 @@
-import { connect, demo } from './backend.js?v=22';
-import { kst, weekStart, addDays, thursday, rank, parseCapture, readable, doubts, nicknameOk, HEART_START, HEART_LIMIT, ITEMS, JERSEYS, STOPS, LAP, laps, nextStop } from './core.js?v=22';
-import { recordsToExcel } from './excel.js?v=22';
-import { start, stop, playing, setTrack } from './music.js?v=22';
-import { createVillage, portrait } from './village.js?v=22';
-import { globe, place } from './earth.js?v=22';
-import { createGame } from './game.js?v=22';
-import { readText } from './ocr.js?v=22';
-import * as fx from './sound.js?v=22';
-import { SPOTS } from './map.js?v=22';
+import { connect, demo } from './backend.js?v=23';
+import { kst, weekStart, addDays, thursday, rank, parseCapture, mergeReads, readable, doubts, nicknameOk, HEART_START, HEART_LIMIT, ITEMS, JERSEYS, STOPS, LAP, laps, nextStop } from './core.js?v=23';
+import { recordsToExcel } from './excel.js?v=23';
+import { start, stop, playing, setTrack } from './music.js?v=23';
+import { createVillage, portrait } from './village.js?v=23';
+import { globe, place } from './earth.js?v=23';
+import { createGame } from './game.js?v=23';
+import { readText } from './ocr.js?v=23';
+import * as fx from './sound.js?v=23';
+import { SPOTS } from './map.js?v=23';
 
 const $ = id => document.getElementById(id);
 const km = v => `${(Math.round(v * 100) / 100).toLocaleString('ko-KR')}km`;
@@ -434,22 +434,23 @@ const askAdmin = why => { found = null; step('', `${why} 관리자에게 세싸 
 const readCapture = async () => {
   const id = ++job, wait = '인식 프로그램을 준비하는 중입니다. 처음 한 번은 약 6MB를 내려받아 시간이 걸릴 수 있어요.'; found = null; step('', wait);
   const tell = p => { if (id === job) $('status').textContent = p === null ? wait : `숫자를 읽는 중입니다. ${Math.round(p * 100)}%`; };
-  let text; try { text = await readText(picked, tell); } catch (e) {
+  const merge = texts => mergeReads(texts.map(t => parseCapture(t, capturedWeek)));
+  let texts; try { texts = await readText(picked, tell, t => merge(t).agreed); } catch (e) {
     if (id === job) step('retry', `${e.reading ? '사진을 읽다가 문제가 생겼습니다. 다시 시도해 주세요.' : "인식 프로그램을 내려받지 못했습니다. 다시 시도하거나, 카카오톡 메뉴에서 '다른 브라우저로 열기'를 눌러 주세요."} 계속 안 되면 이 화면을 관리자에게 보내 주세요. (${e.message})`);
     return;
   }
   if (id !== job) return;
-  const r = parseCapture(text, capturedWeek);
+  const r = merge(texts);
   if (r.period === 'other') return step('', '이번 주 캡처가 아닌 것으로 보여 등록할 수 없습니다. 이번 주 화면을 다시 올려 주세요.');
-  if (!readable(r)) return askAdmin('캡처에서 거리와 고도를 모두 읽지 못했습니다.');
-  found = { km: r.km, m: Math.round(r.m) }; unsure = r.period !== 'current';
+  if (!readable(r)) return askAdmin(`캡처에서 거리와 고도를 모두 읽지 못했습니다(거리 ${r.km ?? '없음'}, 고도 ${r.m ?? '없음'}). 'This week' 칸의 숫자가 모두 보이게 다시 캡처해 올려 보세요. 그래도 안 되면`);
+  found = { km: r.km, m: Math.round(r.m) }; unsure = r.period !== 'current' || !r.agreed;
   step('ok', '캡처와 숫자가 같은지 꼭 확인해 주세요.');
 };
 $('file').onchange = run(async () => {
   const file = $('file').files[0];
   if (!file || !me) return;
   toast(''); $('confirm').reset(); picked = null; job++; found = null; step('', '사진을 여는 중입니다.'); // 앞서 읽은 숫자가 새 사진과 섞이지 않게
-  try { image = await shrink(file); picked = await shrink(file, 2800, 2500000); } catch { close(); throw new Error('이 사진은 열 수 없습니다. 스크린샷(PNG/JPG)을 올려 주세요.'); }
+  try { image = await shrink(file); picked = await createImageBitmap(file); } catch { close(); throw new Error('이 사진은 열 수 없습니다. 스크린샷(PNG/JPG)을 올려 주세요.'); }
   capturedWeek = weekStart();
   URL.revokeObjectURL($('preview').src); $('preview').src = URL.createObjectURL(image);
   $('week').textContent = `대상 주간: ${span(capturedWeek)}`; $('confirm').hidden = false;
