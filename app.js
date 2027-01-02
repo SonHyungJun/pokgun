@@ -1,12 +1,13 @@
-import { connect, demo } from './backend.js?v=21';
-import { kst, weekStart, addDays, thursday, rank, parseCapture, readable, doubts, nicknameOk, HEART_START, HEART_LIMIT, ITEMS, JERSEYS, STOPS, LAP, laps, nextStop } from './core.js?v=21';
-import { recordsToExcel } from './excel.js?v=21';
-import { start, stop, playing, setTrack } from './music.js?v=21';
-import { createVillage, portrait } from './village.js?v=21';
-import { globe, place } from './earth.js?v=21';
-import { createGame } from './game.js?v=21';
-import * as fx from './sound.js?v=21';
-import { SPOTS } from './map.js?v=21';
+import { connect, demo } from './backend.js?v=22';
+import { kst, weekStart, addDays, thursday, rank, parseCapture, readable, doubts, nicknameOk, HEART_START, HEART_LIMIT, ITEMS, JERSEYS, STOPS, LAP, laps, nextStop } from './core.js?v=22';
+import { recordsToExcel } from './excel.js?v=22';
+import { start, stop, playing, setTrack } from './music.js?v=22';
+import { createVillage, portrait } from './village.js?v=22';
+import { globe, place } from './earth.js?v=22';
+import { createGame } from './game.js?v=22';
+import { readText } from './ocr.js?v=22';
+import * as fx from './sound.js?v=22';
+import { SPOTS } from './map.js?v=22';
 
 const $ = id => document.getElementById(id);
 const km = v => `${(Math.round(v * 100) / 100).toLocaleString('ko-KR')}km`;
@@ -419,15 +420,6 @@ const shrink = async (file, side = 1280, most = 120000) => {
   return blob;
 };
 
-const ocr = async file => {
-  if (!window.Tesseract) await new Promise((ok, no) => {
-    const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
-    s.onload = ok; s.onerror = () => { s.remove(); no(new Error('load')); }; document.head.append(s);
-  });
-  const worker = await window.Tesseract.createWorker(['kor', 'eng']);
-  try { return (await worker.recognize(file)).data.text; } finally { await worker.terminate(); }
-};
-
 let found = null, unsure = false, picked = null; // found: 캡처에서 읽은 값. 회원은 고칠 수 없다
 const close = () => { job++; $('confirm').hidden = true; $('confirm').reset(); $('file').value = ''; image = found = picked = null; };
 $('cancel').onclick = close;
@@ -438,11 +430,14 @@ const step = (mode, text) => {
   $('rkm').textContent = found ? km(found.km) : ''; $('rm').textContent = found ? meters(found.m) : '';
 };
 const askAdmin = why => { found = null; step('', `${why} 관리자에게 세싸 아이디와 이 캡처를 보내 주세요. 확인한 뒤 대신 입력해 드립니다.`); };
-const late = ms => new Promise((_, no) => setTimeout(no, ms, new Error('late')));
 
 const readCapture = async () => {
-  const id = ++job; found = null; step('', '숫자를 읽는 중입니다. 처음에는 시간이 걸릴 수 있어요.');
-  let text; try { text = await Promise.race([ocr(picked), late(120000)]); } catch { if (id === job) step('retry', '인식 프로그램을 불러오지 못했습니다. 인터넷 연결을 확인하고 다시 시도해 주세요. 계속 안 되면 관리자에게 캡처를 보내 주세요.'); return; }
+  const id = ++job, wait = '인식 프로그램을 준비하는 중입니다. 처음 한 번은 약 6MB를 내려받아 시간이 걸릴 수 있어요.'; found = null; step('', wait);
+  const tell = p => { if (id === job) $('status').textContent = p === null ? wait : `숫자를 읽는 중입니다. ${Math.round(p * 100)}%`; };
+  let text; try { text = await readText(picked, tell); } catch (e) {
+    if (id === job) step('retry', `${e.reading ? '사진을 읽다가 문제가 생겼습니다. 다시 시도해 주세요.' : "인식 프로그램을 내려받지 못했습니다. 다시 시도하거나, 카카오톡 메뉴에서 '다른 브라우저로 열기'를 눌러 주세요."} 계속 안 되면 이 화면을 관리자에게 보내 주세요. (${e.message})`);
+    return;
+  }
   if (id !== job) return;
   const r = parseCapture(text, capturedWeek);
   if (r.period === 'other') return step('', '이번 주 캡처가 아닌 것으로 보여 등록할 수 없습니다. 이번 주 화면을 다시 올려 주세요.');
@@ -453,8 +448,8 @@ const readCapture = async () => {
 $('file').onchange = run(async () => {
   const file = $('file').files[0];
   if (!file || !me) return;
-  toast(''); $('confirm').reset(); picked = file; job++; found = null; step('', '사진을 여는 중입니다.'); // 앞서 읽은 숫자가 새 사진과 섞이지 않게
-  try { image = await shrink(file); } catch { close(); throw new Error('이 사진은 열 수 없습니다. 스크린샷(PNG/JPG)을 올려 주세요.'); }
+  toast(''); $('confirm').reset(); picked = null; job++; found = null; step('', '사진을 여는 중입니다.'); // 앞서 읽은 숫자가 새 사진과 섞이지 않게
+  try { image = await shrink(file); picked = await shrink(file, 2800, 2500000); } catch { close(); throw new Error('이 사진은 열 수 없습니다. 스크린샷(PNG/JPG)을 올려 주세요.'); }
   capturedWeek = weekStart();
   URL.revokeObjectURL($('preview').src); $('preview').src = URL.createObjectURL(image);
   $('week').textContent = `대상 주간: ${span(capturedWeek)}`; $('confirm').hidden = false;
